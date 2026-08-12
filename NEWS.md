@@ -1,3 +1,15 @@
+# BC.GPSM (development version)
+
+* `dr_gpsm()` now returns a backward-compatible fitted object of class
+  `bcgpsm`. The original `estimate`, `ci_lower`, and `ci_upper` list components
+  are unchanged.
+* Added standard `print()`, `summary()`, `plot()`, `coef()`, `confint()`,
+  `nobs()`, and `as.data.frame()` methods for fitted objects.
+* Fitted objects now retain compact analysis metadata, including the effective
+  sample size, treatment-arm counts, variable names, nuisance-model choices,
+  matching settings, bootstrap settings, and random seeds. The fitted object
+  does not retain a copy of the analysis data.
+
 # BC.GPSM 0.1.0
 
 ## Initial CRAN release

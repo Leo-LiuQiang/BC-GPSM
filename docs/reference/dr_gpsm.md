@@ -180,7 +180,8 @@ dr_gpsm(
 
 ## Value
 
-A list with components:
+An object of class `bcgpsm`. It remains a list with the
+backward-compatible components:
 
 - estimate:
 
@@ -193,6 +194,15 @@ A list with components:
 - ci_upper:
 
   Named numeric vector of upper 95% confidence bounds.
+
+The object also records compact analysis metadata as an attribute and
+has standard [`print()`](https://rdrr.io/r/base/print.html),
+[`summary()`](https://rdrr.io/r/base/summary.html),
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+[`coef()`](https://rdrr.io/r/stats/coef.html),
+[`confint()`](https://rdrr.io/r/stats/confint.html), and
+[`nobs()`](https://rdrr.io/r/stats/nobs.html) methods; see
+[bcgpsm-methods](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md).
 
 ## Details
 

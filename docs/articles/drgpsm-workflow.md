@@ -80,18 +80,61 @@ fit <- dr_gpsm(
   nboot = 50
 )
 
-data.frame(
-  contrast = names(fit$estimate),
-  estimate = fit$estimate,
-  ci_lower = fit$ci_lower,
-  ci_upper = fit$ci_upper,
-  row.names = NULL
-)
+fit
+#> BC.GPSM fitted object
+#> Observations: 300
+#> Treatments:  A, B, C
+#> GPS reference: A
+#>
+#> Pairwise treatment contrasts (95% intervals):
+#>  contrast estimate ci_lower ci_upper
+#>       BvA   0.3842  0.09205   0.5607
+#>       CvA   1.0971  0.85642   1.3744
+#>       CvB   0.7130  0.42319   1.0128
+summary(fit)
+#> BC.GPSM model summary
+#>
+#> Call:
+#> dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7,
+#>     outcome = 8, gps_model = "logit", outcome_model = "lm", folds = 2,
+#>     nboot = 50)
+#>
+#> Analysis sample:
+#>   Observations: 300
+#>   Treatment arms: A = 113, B = 86, C = 101
+#>   GPS reference: A
+#>
+#> Estimator settings:
+#>   GPS / outcome models: logit / lm
+#>   Cross-fitting folds: 2
+#>   Matching: gps, ratio = 1
+#>   Multiplier bootstrap: 50 multinom draws
+#>
+#> Pairwise treatment contrasts:
+#>  contrast estimate ci_lower ci_upper
+#>       BvA   0.3842  0.09205   0.5607
+#>       CvA   1.0971  0.85642   1.3744
+#>       CvB   0.7130  0.42319   1.0128
+as.data.frame(fit)
 #>   contrast  estimate   ci_lower ci_upper
 #> 1      BvA 0.3841538 0.09204874 0.560658
 #> 2      CvA 1.0971292 0.85642357 1.374370
 #> 3      CvB 0.7129754 0.42319271 1.012751
 ```
+
+The concise print method is intended for interactive work, while
+[`summary()`](https://rdrr.io/r/base/summary.html) records the retained
+sample size, treatment-arm counts, nuisance models, matching
+specification, and multiplier-bootstrap settings. The original list
+components `fit$estimate`, `fit$ci_lower`, and `fit$ci_upper` remain
+available for existing analysis scripts.
+
+``` r
+
+plot(fit)
+```
+
+![](drgpsm-workflow_files/figure-html/plot-treatment-contrasts-1.png)
 
 For final analyses, use a larger `nboot` such as `500` or more. The
 smaller value above keeps the example quick to run.

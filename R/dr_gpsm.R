@@ -52,12 +52,16 @@
 #' @param two_step_calibration Logical; if TRUE, apply two-step residual calibration using ridge on GPS index V.
 #' @param calib_shrinkage Numeric in \code{[0,1]}; shrinkage multiplier applied to the calibration step size gamma.
 #'
-#' @return A list with components:
+#' @return An object of class `bcgpsm`. It remains a list with the
+#' backward-compatible components:
 #' \describe{
 #'   \item{estimate}{Named numeric vector of doubly-robust ATE estimates for each contrast.}
 #'   \item{ci_lower}{Named numeric vector of lower 95% confidence bounds.}
 #'   \item{ci_upper}{Named numeric vector of upper 95% confidence bounds.}
 #' }
+#' The object also records compact analysis metadata as an attribute and has
+#' standard [print()], [summary()], [plot()], [coef()], [confint()], and
+#' [nobs()] methods; see [bcgpsm-methods].
 #'
 #' @export
 #' @importFrom stats na.omit
@@ -115,6 +119,13 @@ dr_gpsm <- function(data,
                     outcome_seed = 12345,
                     two_step_calibration = FALSE,
                     calib_shrinkage = 1) {
+
+  fit_call <- match.call()
+  # `do.call()` can embed the entire function and data object in `match.call()`.
+  # Retain a readable, compact call without retaining a copy of the analysis
+  # data inside the fitted object.
+  fit_call[[1L]] <- quote(dr_gpsm)
+  if (!is.symbol(fit_call$data)) fit_call$data <- quote(data)
 
   ## -- helpers --
   .merge_defaults <- function(defaults, user) {
@@ -269,6 +280,7 @@ dr_gpsm <- function(data,
   if (nrow(data) == 0L || ncol(data) == 0L) {
     stop("`data` must contain at least one row and one column.", call. = FALSE)
   }
+  n_input <- nrow(data)
   if (is.null(names(data)) || any(!nzchar(names(data))) || anyDuplicated(names(data))) {
     stop("Every column in `data` must have a unique, non-empty name.", call. = FALSE)
   }
@@ -967,9 +979,42 @@ dr_gpsm <- function(data,
   ci_lower <- est - q_hi
   ci_upper <- est - q_lo
 
-  list(
+  .new_bcgpsm(
     estimate = stats::setNames(as.numeric(est), rownames(contrast)),
     ci_lower = stats::setNames(as.numeric(ci_lower), rownames(contrast)),
-    ci_upper = stats::setNames(as.numeric(ci_upper), rownames(contrast))
+    ci_upper = stats::setNames(as.numeric(ci_upper), rownames(contrast)),
+    metadata = list(
+      call = fit_call,
+      n_input = n_input,
+      nobs = n,
+      arm_counts = arm_counts,
+      treatment_levels = trt_lev,
+      treatment_ref = treatment_ref,
+      variables = list(
+        treatment = trt_var,
+        covariates = cov_vars,
+        outcome = outcome_var
+      ),
+      settings = list(
+        gps_model = gps_model,
+        outcome_model = outcome_model,
+        folds = folds,
+        fold_seed = fold_seed,
+        match_on = match_on,
+        cov_distance = cov_distance,
+        standardize = standardize,
+        match_ratio = match_ratio,
+        nboot = nboot,
+        boot_weight = boot_weight,
+        gps_tune = gps_tune,
+        gps_seed = gps_seed,
+        outcome_tune = outcome_tune,
+        outcome_seed = outcome_seed,
+        two_step_calibration = two_step_calibration,
+        calib_shrinkage = calib_shrinkage
+      ),
+      contrast = contrast,
+      confidence_level = 0.95
+    )
   )
 }

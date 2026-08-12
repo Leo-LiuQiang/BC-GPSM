@@ -1,6 +1,6 @@
 Package: BC.GPSM
 Title: Bias Corrected Generalized Propensity Score Matching
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: c(
   person(given  = "Qiang",
          family = "Liu",

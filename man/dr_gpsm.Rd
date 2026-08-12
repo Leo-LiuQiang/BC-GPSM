@@ -102,12 +102,16 @@ models ('rf','gbm').}
 \item{calib_shrinkage}{Numeric in \code{[0,1]}; shrinkage multiplier applied to the calibration step size gamma.}
 }
 \value{
-A list with components:
+An object of class \code{bcgpsm}. It remains a list with the
+backward-compatible components:
 \describe{
 \item{estimate}{Named numeric vector of doubly-robust ATE estimates for each contrast.}
 \item{ci_lower}{Named numeric vector of lower 95\% confidence bounds.}
 \item{ci_upper}{Named numeric vector of upper 95\% confidence bounds.}
 }
+The object also records compact analysis metadata as an attribute and has
+standard \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=plot]{plot()}}, \code{\link[=coef]{coef()}}, \code{\link[=confint]{confint()}}, and
+\code{\link[=nobs]{nobs()}} methods; see \link{bcgpsm-methods}.
 }
 \description{
 Implements a doubly-robust generalized propensity score (GPS) matching estimator

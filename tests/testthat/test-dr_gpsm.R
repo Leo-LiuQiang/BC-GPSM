@@ -16,6 +16,8 @@ test_that("dr_gpsm runs a small cross-fitted workflow", {
     nboot = 5
   )
 
+  expect_s3_class(fit, "bcgpsm")
+  expect_true(is.list(fit))
   expect_equal(names(fit), c("estimate", "ci_lower", "ci_upper"))
   expect_named(fit$estimate, c("BvA", "CvA", "CvB"))
   expect_true(all(is.finite(fit$estimate)))

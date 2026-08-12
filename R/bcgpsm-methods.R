@@ -1,0 +1,326 @@
+.new_bcgpsm <- function(estimate, ci_lower, ci_upper, metadata) {
+  vectors <- list(
+    estimate = estimate,
+    ci_lower = ci_lower,
+    ci_upper = ci_upper
+  )
+  lengths_ok <- length(unique(lengths(vectors))) == 1L
+  names_ok <- length(estimate) > 0L &&
+    !is.null(names(estimate)) &&
+    identical(names(estimate), names(ci_lower)) &&
+    identical(names(estimate), names(ci_upper))
+
+  if (!lengths_ok || !names_ok) {
+    stop("Internal error: BC.GPSM result vectors are not aligned.", call. = FALSE)
+  }
+  if (!is.list(metadata)) {
+    stop("Internal error: BC.GPSM result metadata must be a list.", call. = FALSE)
+  }
+
+  structure(vectors, class = c("bcgpsm", "list"), metadata = metadata)
+}
+
+.validate_bcgpsm <- function(x) {
+  required <- c("estimate", "ci_lower", "ci_upper")
+  if (!inherits(x, "bcgpsm") || !is.list(x) ||
+      !identical(names(x), required)) {
+    stop("`x` is not a valid `bcgpsm` fitted object.", call. = FALSE)
+  }
+
+  aligned <- length(unique(lengths(x))) == 1L &&
+    length(x$estimate) > 0L &&
+    !is.null(names(x$estimate)) &&
+    identical(names(x$estimate), names(x$ci_lower)) &&
+    identical(names(x$estimate), names(x$ci_upper))
+  finite <- all(is.finite(x$estimate)) &&
+    all(is.finite(x$ci_lower)) &&
+    all(is.finite(x$ci_upper))
+  ordered <- all(x$ci_lower <= x$ci_upper)
+
+  if (!aligned || !finite || !ordered) {
+    stop("The `bcgpsm` fitted object contains invalid or misaligned results.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+.bcgpsm_metadata <- function(x) {
+  metadata <- attr(x, "metadata", exact = TRUE)
+  if (!is.list(metadata)) list() else metadata
+}
+
+.bcgpsm_contrast_index <- function(object, parm) {
+  contrast_names <- names(object$estimate)
+  if (missing(parm) || is.null(parm)) return(seq_along(contrast_names))
+
+  if (is.character(parm)) {
+    index <- match(parm, contrast_names)
+    if (anyNA(index)) {
+      missing_names <- parm[is.na(index)]
+      stop(
+        "Unknown contrast", if (length(missing_names) > 1L) "s" else "",
+        ": ", paste(missing_names, collapse = ", "),
+        ". Available contrasts are: ", paste(contrast_names, collapse = ", "),
+        ".",
+        call. = FALSE
+      )
+    }
+    return(index)
+  }
+
+  if (is.numeric(parm) && length(parm) > 0L && !anyNA(parm) &&
+      all(is.finite(parm)) && all(parm == floor(parm)) &&
+      all(parm >= 1L & parm <= length(contrast_names))) {
+    return(as.integer(parm))
+  }
+
+  stop(
+    "`parm` must contain valid contrast names or integer positions.",
+    call. = FALSE
+  )
+}
+
+#' Methods for BC.GPSM fitted objects
+#'
+#' Standard methods for the fitted object returned by [dr_gpsm()]. The object
+#' remains a list with the backward-compatible components `estimate`,
+#' `ci_lower`, and `ci_upper`, while its `bcgpsm` class supplies concise
+#' printing, a structured summary, coefficient and confidence-interval
+#' extraction, and a treatment-contrast forest plot.
+#'
+#' @param x,object A fitted `bcgpsm` object.
+#' @param digits Number of significant digits used for printing.
+#' @param ... Additional arguments. They are currently ignored by these
+#'   methods.
+#' @param parm Optional contrast names or integer positions to retain.
+#' @param level Confidence level. Fitted objects currently store the 95 percent
+#'   intervals computed during fitting, so only `level = 0.95` is supported.
+#' @param row.names,optional Arguments passed by the `as.data.frame()` generic.
+#' @param xlab Label for the treatment-effect axis.
+#' @param main Plot title.
+#' @param zero_line Logical; draw a reference line at zero.
+#'
+#' @return
+#' `coef()` returns the named pairwise treatment-effect estimates.
+#' `confint()` returns a two-column matrix of confidence limits.
+#' `nobs()` returns the number of observations retained for analysis.
+#' `as.data.frame()` returns one row per contrast.
+#' `summary()` returns an object of class `summary.bcgpsm`.
+#' `plot()` returns a `ggplot2` object.
+#' The print methods return their input invisibly.
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 75
+#' dat <- data.frame(
+#'   trt = factor(rep(c("A", "B", "C"), each = 25)),
+#'   x1 = rnorm(n),
+#'   x2 = runif(n)
+#' )
+#' dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
+#'   dat$x1 + rnorm(n, sd = 0.5)
+#'
+#' fit <- dr_gpsm(
+#'   data = dat, treatment = 1, treatment_ref = "A",
+#'   covariate = 2:3, outcome = 4, folds = 2, nboot = 10
+#' )
+#' fit
+#' summary(fit)
+#' coef(fit)
+#' confint(fit)
+#' plot(fit)
+#'
+#' @importFrom stats coef confint nobs
+#' @name bcgpsm-methods
+NULL
+
+#' @rdname bcgpsm-methods
+#' @export
+print.bcgpsm <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
+  .validate_bcgpsm(x)
+  metadata <- .bcgpsm_metadata(x)
+  results <- as.data.frame(x)
+
+  cat("BC.GPSM fitted object\n")
+  if (!is.null(metadata$nobs)) {
+    cat("Observations:", metadata$nobs)
+    if (!is.null(metadata$n_input) && metadata$n_input != metadata$nobs) {
+      cat(" of ", metadata$n_input, " input rows", sep = "")
+    }
+    cat("\n")
+  }
+  if (!is.null(metadata$treatment_levels)) {
+    cat("Treatments:  ", paste(metadata$treatment_levels, collapse = ", "), "\n",
+        sep = "")
+  }
+  if (!is.null(metadata$treatment_ref)) {
+    cat("GPS reference: ", metadata$treatment_ref, "\n", sep = "")
+  }
+
+  cat("\nPairwise treatment contrasts (95% intervals):\n")
+  print(results, digits = digits, row.names = FALSE)
+  invisible(x)
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+summary.bcgpsm <- function(object, ...) {
+  .validate_bcgpsm(object)
+  metadata <- .bcgpsm_metadata(object)
+  structure(
+    list(
+      call = metadata$call,
+      coefficients = as.data.frame(object),
+      nobs = metadata$nobs,
+      n_input = metadata$n_input,
+      arm_counts = metadata$arm_counts,
+      treatment_levels = metadata$treatment_levels,
+      treatment_ref = metadata$treatment_ref,
+      variables = metadata$variables,
+      settings = metadata$settings,
+      confidence_level = metadata$confidence_level
+    ),
+    class = "summary.bcgpsm"
+  )
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+print.summary.bcgpsm <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
+  if (!inherits(x, "summary.bcgpsm") || !is.data.frame(x$coefficients)) {
+    stop("`x` is not a valid `summary.bcgpsm` object.", call. = FALSE)
+  }
+
+  cat("BC.GPSM model summary\n")
+  if (!is.null(x$call)) {
+    cat("\nCall:\n")
+    print(x$call)
+  }
+
+  cat("\nAnalysis sample:\n")
+  if (!is.null(x$nobs)) {
+    cat("  Observations: ", x$nobs, sep = "")
+    if (!is.null(x$n_input) && x$n_input != x$nobs) {
+      cat(" of ", x$n_input, " input rows", sep = "")
+    }
+    cat("\n")
+  }
+  if (!is.null(x$arm_counts)) {
+    arm_text <- paste(names(x$arm_counts), as.integer(x$arm_counts), sep = " = ")
+    cat("  Treatment arms: ", paste(arm_text, collapse = ", "), "\n", sep = "")
+  }
+  if (!is.null(x$treatment_ref)) {
+    cat("  GPS reference: ", x$treatment_ref, "\n", sep = "")
+  }
+
+  if (is.list(x$settings)) {
+    cat("\nEstimator settings:\n")
+    cat("  GPS / outcome models: ", x$settings$gps_model, " / ",
+        x$settings$outcome_model, "\n", sep = "")
+    cat("  Cross-fitting folds: ", x$settings$folds, "\n", sep = "")
+    cat("  Matching: ", x$settings$match_on, ", ratio = ",
+        x$settings$match_ratio, "\n", sep = "")
+    cat("  Multiplier bootstrap: ", x$settings$nboot, " ",
+        x$settings$boot_weight, " draws\n", sep = "")
+  }
+
+  cat("\nPairwise treatment contrasts:\n")
+  print(x$coefficients, digits = digits, row.names = FALSE)
+  invisible(x)
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+coef.bcgpsm <- function(object, ...) {
+  .validate_bcgpsm(object)
+  object$estimate
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+confint.bcgpsm <- function(object, parm, level = 0.95, ...) {
+  .validate_bcgpsm(object)
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
+      !is.finite(level) || abs(level - 0.95) > sqrt(.Machine$double.eps)) {
+    stop(
+      "`bcgpsm` objects currently store only the 95% interval computed during fitting; use `level = 0.95`.",
+      call. = FALSE
+    )
+  }
+
+  index <- .bcgpsm_contrast_index(object, if (missing(parm)) NULL else parm)
+  out <- cbind(
+    `2.5 %` = unname(object$ci_lower[index]),
+    `97.5 %` = unname(object$ci_upper[index])
+  )
+  rownames(out) <- names(object$estimate)[index]
+  out
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+nobs.bcgpsm <- function(object, ...) {
+  .validate_bcgpsm(object)
+  n <- .bcgpsm_metadata(object)$nobs
+  if (is.null(n) || length(n) != 1L || !is.finite(n)) {
+    stop("The `bcgpsm` object does not contain a valid observation count.",
+         call. = FALSE)
+  }
+  as.integer(n)
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+as.data.frame.bcgpsm <- function(x, row.names = NULL, optional = FALSE, ...) {
+  .validate_bcgpsm(x)
+  out <- data.frame(
+    contrast = names(x$estimate),
+    estimate = unname(x$estimate),
+    ci_lower = unname(x$ci_lower),
+    ci_upper = unname(x$ci_upper),
+    stringsAsFactors = FALSE
+  )
+  if (!is.null(row.names)) row.names(out) <- row.names
+  out
+}
+
+#' @rdname bcgpsm-methods
+#' @export
+plot.bcgpsm <- function(x, ..., xlab = "Estimated pairwise treatment effect",
+                        main = "BC.GPSM treatment contrasts",
+                        zero_line = TRUE) {
+  .validate_bcgpsm(x)
+  if (!is.logical(zero_line) || length(zero_line) != 1L || is.na(zero_line)) {
+    stop("`zero_line` must be TRUE or FALSE.", call. = FALSE)
+  }
+
+  results <- as.data.frame(x)
+  results$contrast <- factor(results$contrast, levels = rev(results$contrast))
+
+  p <- ggplot2::ggplot(results, ggplot2::aes(y = .data$contrast))
+  if (isTRUE(zero_line)) {
+    p <- p + ggplot2::geom_vline(
+      xintercept = 0, colour = "grey55", linewidth = 0.45,
+      linetype = "dashed"
+    )
+  }
+  p +
+    ggplot2::geom_segment(
+      ggplot2::aes(
+        x = .data$ci_lower, xend = .data$ci_upper,
+        yend = .data$contrast
+      ),
+      linewidth = 0.7, colour = "#0072B2"
+    ) +
+    ggplot2::geom_point(
+      ggplot2::aes(x = .data$estimate),
+      size = 2.2, colour = "#0072B2"
+    ) +
+    ggplot2::labs(x = xlab, y = NULL, title = main) +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(
+      panel.grid.major.y = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank(),
+      plot.title.position = "plot"
+    )
+}

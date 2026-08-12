@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Minimal BC-GPSM Workflow • BC.GPSM</title>
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/Source_Sans_3-0.4.10/font.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Source_Sans_3-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/JetBrains_Mono-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/Source_Serif_4-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,17 +151,56 @@ potential outcome under <code>A</code>.</p>
 <span>  nboot <span class="op">=</span> <span class="fl">50</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span>,</span>
-<span>  estimate <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">estimate</span>,</span>
-<span>  ci_lower <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">ci_lower</span>,</span>
-<span>  ci_upper <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">ci_upper</span>,</span>
-<span>  row.names <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">fit</span></span>
+<span><span class="co">#&gt; BC.GPSM fitted object</span></span>
+<span><span class="co">#&gt; Observations: 300</span></span>
+<span><span class="co">#&gt; Treatments:  A, B, C</span></span>
+<span><span class="co">#&gt; GPS reference: A</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Pairwise treatment contrasts (95% intervals):</span></span>
+<span><span class="co">#&gt;  contrast estimate ci_lower ci_upper</span></span>
+<span><span class="co">#&gt;       BvA   0.3842  0.09205   0.5607</span></span>
+<span><span class="co">#&gt;       CvA   1.0971  0.85642   1.3744</span></span>
+<span><span class="co">#&gt;       CvB   0.7130  0.42319   1.0128</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; BC.GPSM model summary</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Call:</span></span>
+<span><span class="co">#&gt; dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7, </span></span>
+<span><span class="co">#&gt;     outcome = 8, gps_model = "logit", outcome_model = "lm", folds = 2, </span></span>
+<span><span class="co">#&gt;     nboot = 50)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Analysis sample:</span></span>
+<span><span class="co">#&gt;   Observations: 300</span></span>
+<span><span class="co">#&gt;   Treatment arms: A = 113, B = 86, C = 101</span></span>
+<span><span class="co">#&gt;   GPS reference: A</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Estimator settings:</span></span>
+<span><span class="co">#&gt;   GPS / outcome models: logit / lm</span></span>
+<span><span class="co">#&gt;   Cross-fitting folds: 2</span></span>
+<span><span class="co">#&gt;   Matching: gps, ratio = 1</span></span>
+<span><span class="co">#&gt;   Multiplier bootstrap: 50 multinom draws</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Pairwise treatment contrasts:</span></span>
+<span><span class="co">#&gt;  contrast estimate ci_lower ci_upper</span></span>
+<span><span class="co">#&gt;       BvA   0.3842  0.09205   0.5607</span></span>
+<span><span class="co">#&gt;       CvA   1.0971  0.85642   1.3744</span></span>
+<span><span class="co">#&gt;       CvB   0.7130  0.42319   1.0128</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   contrast  estimate   ci_lower ci_upper</span></span>
 <span><span class="co">#&gt; 1      BvA 0.3841538 0.09204874 0.560658</span></span>
 <span><span class="co">#&gt; 2      CvA 1.0971292 0.85642357 1.374370</span></span>
 <span><span class="co">#&gt; 3      CvB 0.7129754 0.42319271 1.012751</span></span></code></pre></div>
+<p>The concise print method is intended for interactive work, while
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> records the retained sample size, treatment-arm
+counts, nuisance models, matching specification, and
+multiplier-bootstrap settings. The original list components
+<code>fit$estimate</code>, <code>fit$ci_lower</code>, and
+<code>fit$ci_upper</code> remain available for existing analysis
+scripts.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<p><img src="drgpsm-workflow_files/figure-html/plot-treatment-contrasts-1.png" class="r-plt" alt="" width="672"></p>
 <p>For final analyses, use a larger <code>nboot</code> such as
 <code>500</code> or more. The smaller value above keeps the example
 quick to run.</p>
@@ -174,7 +213,7 @@ model and add <code>gps_</code> and <code>loggps_</code> columns. These
 diagnostic scores are useful for visualizing overlap;
 <code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> itself uses cross-fitted GPS values
 internally.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gps_dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gps_pre_process.html">gps_pre_process</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -195,7 +234,7 @@ absolute standardized mean differences; smaller values indicate better
 balance. The example standardizes covariates before matching so that
 variables on different scales contribute comparably to the matching
 distance.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/balance_check_plot.html">balance_check_plot</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -208,7 +247,7 @@ distance.</p>
 <p><img src="drgpsm-workflow_files/figure-html/balance-check-1.png" class="r-plt" alt="" width="672"></p>
 <p>The same function can also use existing <code>loggps_*</code>
 columns. For example, after creating <code>gps_dat</code> above:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/balance_check_plot.html">balance_check_plot</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">gps_dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -243,14 +282,14 @@ size is large enough to support them.</p>
 <p>The baseline <code>logit + lm</code> workflow does not require the
 optional modeling stack. Install only the packages needed by the
 selected model or tuning path:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"gbm"</span>, <span class="st">"mgcv"</span>, <span class="st">"VGAM"</span>, <span class="st">"randomForest"</span>, <span class="st">"glmnet"</span>,</span>
 <span>  <span class="st">"caret"</span>, <span class="st">"ModelMetrics"</span>, <span class="st">"pROC"</span>, <span class="st">"foreach"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code>xgboost</code> and <code>ranger</code> provide additional GPS
 and outcome-model backends:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"xgboost"</span>, <span class="st">"ranger"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>These two backends are experimental and remain under active testing.
 For now, use them as sensitivity analyses and report their package
@@ -317,7 +356,7 @@ diagnostics.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Developed by Qiang Liu, Mingrui Zhang, Yuan Liu. Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Developed by Qiang Liu, Mingrui Zhang, Yuan Liu. Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

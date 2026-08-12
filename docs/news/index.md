@@ -1,5 +1,25 @@
 # Changelog
 
+## BC.GPSM (development version)
+
+- [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+  now returns a backward-compatible fitted object of class `bcgpsm`. The
+  original `estimate`, `ci_lower`, and `ci_upper` list components are
+  unchanged.
+- Added standard [`print()`](https://rdrr.io/r/base/print.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html), and
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) methods
+  for fitted objects.
+- Fitted objects now retain compact analysis metadata, including the
+  effective sample size, treatment-arm counts, variable names,
+  nuisance-model choices, matching settings, bootstrap settings, and
+  random seeds. The fitted object does not retain a copy of the analysis
+  data.
+
 ## BC.GPSM 0.1.0
 
 ### Initial CRAN release

@@ -95,13 +95,19 @@ fit <- dr_gpsm(
   nboot = 50
 )
 
-data.frame(
-  contrast = names(fit$estimate),
-  estimate = fit$estimate,
-  ci_lower = fit$ci_lower,
-  ci_upper = fit$ci_upper,
-  row.names = NULL
-)
+fit
+summary(fit)
+as.data.frame(fit)
+```
+
+The concise print method is intended for interactive work, while `summary()`
+records the retained sample size, treatment-arm counts, nuisance models,
+matching specification, and multiplier-bootstrap settings. The original list
+components `fit$estimate`, `fit$ci_lower`, and `fit$ci_upper` remain available
+for existing analysis scripts.
+
+```{r plot-treatment-contrasts}
+plot(fit)
 ```
 
 For final analyses, use a larger `nboot` such as `500` or more. The smaller

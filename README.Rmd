@@ -88,13 +88,9 @@ fit <- dr_gpsm(
   nboot = 50
 )
 
-data.frame(
-  contrast = names(fit$estimate),
-  estimate = fit$estimate,
-  ci_lower = fit$ci_lower,
-  ci_upper = fit$ci_upper,
-  row.names = NULL
-)
+fit
+summary(fit)
+plot(fit)
 ```
 
 For a first real analysis, start with `gps_model = "logit"` and
@@ -167,7 +163,20 @@ balance_check_plot(
 
 ## Interpreting Output
 
-`dr_gpsm()` returns a list with:
+`dr_gpsm()` returns a fitted object of class `bcgpsm`. Standard methods provide
+the most common views:
+
+```r
+print(fit)       # concise estimates and 95% intervals
+summary(fit)     # sample, model, matching, and bootstrap settings
+coef(fit)        # named pairwise estimates
+confint(fit)     # 95% confidence limits
+nobs(fit)        # observations retained after design complete-case filtering
+as.data.frame(fit)
+plot(fit)        # treatment-contrast forest plot
+```
+
+For backward compatibility, the object remains a list with:
 
 - `estimate`: estimated pairwise average treatment effects;
 - `ci_lower`: lower confidence limits;
@@ -182,6 +191,7 @@ under treatment `B` minus the estimated mean potential outcome under treatment
 | Function | Purpose |
 |----------|---------|
 | `dr_gpsm()` | Main estimator for cross-fitted GPS matching with optional outcome adjustment. |
+| `print()`, `summary()`, `plot()` | Standard methods for a fitted `bcgpsm` object. |
 | `gps_pre_process()` | Builds treatment factors, GPS columns, and log-GPS columns. |
 | `gps_matching()` | Lower-level matching engine used by `dr_gpsm()`. |
 | `build_contrast()` | Creates all pairwise treatment-contrast matrices. |

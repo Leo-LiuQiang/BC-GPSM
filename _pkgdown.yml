@@ -53,6 +53,7 @@ reference:
   desc: Functions most users need for an analysis.
   contents:
   - dr_gpsm
+  - bcgpsm-methods
   - gps_pre_process
   - gps_histogram
   - balance_check_plot

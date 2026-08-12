@@ -28,7 +28,13 @@ test_that("dr_gpsm default reference equals an explicit last treatment level", {
   )
 
   expect_named(default_fit$estimate, c("AvC", "BvC", "BvA"))
-  expect_equal(default_fit, explicit_fit, tolerance = 1e-12)
+  expect_equal(default_fit$estimate, explicit_fit$estimate, tolerance = 1e-12)
+  expect_equal(default_fit$ci_lower, explicit_fit$ci_lower, tolerance = 1e-12)
+  expect_equal(default_fit$ci_upper, explicit_fit$ci_upper, tolerance = 1e-12)
+  expect_identical(
+    attr(default_fit, "metadata")$treatment_ref,
+    attr(explicit_fit, "metadata")$treatment_ref
+  )
 })
 
 test_that("dr_gpsm honors an explicit reference treatment", {
