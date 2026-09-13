@@ -1,0 +1,4 @@
+method_id,label,estimator,gps_model,outcome_model,match_on,standardize,match_ratio,pilot,full
+logit_none,BC-GPSM: logit + no augmentation,bcgpsm,logit,none,gps,FALSE,1,TRUE,TRUE
+logit_lm,BC-GPSM: logit + linear outcome,bcgpsm,logit,lm,gps,FALSE,1,TRUE,TRUE
+gam_gam,BC-GPSM: GAM + GAM,bcgpsm,gam,gam,gps,FALSE,1,TRUE,TRUE

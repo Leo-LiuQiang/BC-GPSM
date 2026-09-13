@@ -1,0 +1,9 @@
+{
+  "filename": "BC_GPSM_public_replication_20260913.zip",
+  "url": "https://github.com/Leo-LiuQiang/BC-GPSM/releases/download/v0.1.0.9001/BC_GPSM_public_replication_20260913.zip",
+  "sha256": "8ec26fbcf8b6b7dbad8849787d9337051d62b90436db8845a71e517304e89011",
+  "bytes": 114760763,
+  "files": 28585,
+  "manifest_sha256": "2ee06d2e0a0a77ec0739e2111e40958cc5877a2034517c64838ed396610d013d",
+  "scope": "Public numerical evidence and source/input archives only. One manifest is a labeled non-path metadata projection. All other original files are byte-identical; original private all-files metadata is excluded."
+}

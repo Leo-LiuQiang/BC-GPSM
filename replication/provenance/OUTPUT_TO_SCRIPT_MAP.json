@@ -1,0 +1,855 @@
+{
+  "scope": "Published manuscript display labels mapped to public numerical sources; no manuscript text or private documents included. Display numbering follows the final reviewed manuscript before publication prose refinements.",
+  "counts": {
+    "main": {
+      "table": 7,
+      "figure": 4,
+      "CodeOutput": 4
+    },
+    "supplement": {
+      "table": 28,
+      "figure": 4,
+      "CodeOutput": 0
+    }
+  },
+  "outputs": [
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "1",
+      "label": "tab:statistical-scope",
+      "family": "scope",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "2",
+      "label": "tab:function-overview",
+      "family": "api",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "3",
+      "label": "tab:actg-all-pairs",
+      "family": "primary_actg",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "4",
+      "label": "tab:star-results",
+      "family": "primary_star",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "5",
+      "label": "tab:targeted-validation",
+      "family": "higher",
+      "immediate_input_focus": [
+        "scenario_summary.csv"
+      ]
+    },
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "6",
+      "label": "tab:oracle-diagnostics",
+      "family": "paired",
+      "immediate_input_focus": [
+        "performance_by_contrast.csv"
+      ]
+    },
+    {
+      "document": "main",
+      "kind": "table",
+      "logical_number": "7",
+      "label": "tab:software",
+      "family": "software",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "figure",
+      "logical_number": "1",
+      "label": "fig:applications-design",
+      "family": "app_design",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "figure",
+      "logical_number": "2",
+      "label": "fig:applications-sensitivity",
+      "family": "app_grid",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "figure",
+      "logical_number": "3",
+      "label": "fig:order-sensitivity",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "permutation_summary.csv",
+        "permutation_design_all.csv",
+        "*_permutation_points.csv"
+      ]
+    },
+    {
+      "document": "main",
+      "kind": "figure",
+      "logical_number": "4",
+      "label": "fig:targeted-main",
+      "family": "original_mcse",
+      "immediate_input_focus": [
+        "replication_results.csv"
+      ]
+    },
+    {
+      "document": "main",
+      "kind": "CodeOutput",
+      "logical_number": "1",
+      "label": "main:CodeOutput:1",
+      "family": "worked",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "CodeOutput",
+      "logical_number": "2",
+      "label": "main:CodeOutput:2",
+      "family": "current_accessor",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "CodeOutput",
+      "logical_number": "3",
+      "label": "main:CodeOutput:3",
+      "family": "current_accessor",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "main",
+      "kind": "CodeOutput",
+      "logical_number": "4",
+      "label": "main:CodeOutput:4",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "actg175/gbm_lm.rds",
+        "actg175_gbm_donor_trace.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S1",
+      "label": "tab:targeted-overlap",
+      "family": "higher",
+      "immediate_input_focus": [
+        "replication_diagnostics.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S2",
+      "label": "tab:targeted-aipw",
+      "family": "higher",
+      "immediate_input_focus": [
+        "scenario_summary.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S3",
+      "label": "tab:simulation-design",
+      "family": "main_design",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S4",
+      "label": "tab:full-route-validation",
+      "family": "main_sim",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S5",
+      "label": "tab:full-method-validation",
+      "family": "main_sim",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S6",
+      "label": "tab:km-validation",
+      "family": "km",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S7",
+      "label": "tab:paired-point-aggregate",
+      "family": "paired",
+      "immediate_input_focus": [
+        "performance_by_contrast.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S8",
+      "label": "tab:paired-point-evd",
+      "family": "paired",
+      "immediate_input_focus": [
+        "performance_by_contrast.csv",
+        "paired_performance.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S9",
+      "label": "tab:zero-intercept",
+      "family": "paired",
+      "immediate_input_focus": [
+        "performance_by_contrast.csv",
+        "replication_results.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S10",
+      "label": "tab:matched-cell-coverage",
+      "family": "paired",
+      "immediate_input_focus": [
+        "performance_by_contrast.csv",
+        "mean_coverage_mcse.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S11",
+      "label": "tab:original-coverage-mcse",
+      "family": "original_mcse",
+      "immediate_input_focus": [
+        "replication_results.csv",
+        "existing_mean_coverage_mcse.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S12",
+      "label": "tab:supp-applications_grid_actg_reference",
+      "family": "app_grid",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S13",
+      "label": "tab:supp-applications_grid_actg_active",
+      "family": "app_grid",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S14",
+      "label": "tab:supp-applications_grid_star",
+      "family": "app_grid",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S15",
+      "label": "tab:supp-applications-ranges",
+      "family": "app_grid",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S16",
+      "label": "tab:supp-applications-quality",
+      "family": "app_design",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S17",
+      "label": "tab:supp-applications-reuse",
+      "family": "app_design",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S18",
+      "label": "tab:supp-applications-outcome-quality",
+      "family": "app_design",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S19",
+      "label": "tab:actg-design-sensitivity",
+      "family": "app_reference",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S20",
+      "label": "tab:reviewer-target",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "descriptive_design_flags.csv",
+        "arm_target_balance.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S21",
+      "label": "tab:reviewer-order",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "permutation_summary.csv",
+        "donor_assignment_changes.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S22",
+      "label": "tab:reviewer-prediction",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "prediction_benchmarks.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S23",
+      "label": "tab:reviewer-geometry",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "fixed_probability_reference_summary.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S24",
+      "label": "tab:reviewer-trace",
+      "family": "audit_fixed",
+      "immediate_input_focus": [
+        "actg175_gbm_donor_trace.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S25",
+      "label": "tab:reviewer-comparator",
+      "family": "audit_comparator",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S26",
+      "label": "tab:reviewer-scaling",
+      "family": "audit_scaling",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S27",
+      "label": "tab:hand-reallocation",
+      "family": "hand",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "table",
+      "logical_number": "S28",
+      "label": "tab:scaling-benchmark",
+      "family": "old_scaling",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "figure",
+      "logical_number": "S1",
+      "label": "fig:targeted-coverage",
+      "family": "higher",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "figure",
+      "logical_number": "S2",
+      "label": "fig:oracle-displacement",
+      "family": "paired",
+      "immediate_input_focus": [
+        "performance_by_contrast.csv"
+      ]
+    },
+    {
+      "document": "supplement",
+      "kind": "figure",
+      "logical_number": "S3",
+      "label": "fig:supp-applications-overlap",
+      "family": "app_design",
+      "immediate_input_focus": []
+    },
+    {
+      "document": "supplement",
+      "kind": "figure",
+      "logical_number": "S4",
+      "label": "fig:simulated-example",
+      "family": "worked",
+      "immediate_input_focus": []
+    }
+  ],
+  "families": {
+    "scope": {
+      "producing_versions": [],
+      "numerical_scripts": [],
+      "presentation_scripts": [],
+      "numeric_inputs": [],
+      "protocols": [],
+      "note": "Authored conceptual/software table; no fitted numerical result. The pinned BC.GPSM source archives document the software API. No unpublished theory text is distributed."
+    },
+    "api": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [],
+      "presentation_scripts": [],
+      "numeric_inputs": [],
+      "protocols": [],
+      "note": "Authored conceptual/software table; no fitted numerical result. The pinned BC.GPSM source archives document the software API. No unpublished theory text is distributed."
+    },
+    "software": {
+      "producing_versions": [],
+      "numerical_scripts": [],
+      "presentation_scripts": [],
+      "numeric_inputs": [],
+      "protocols": [],
+      "note": "Authored conceptual/software table; no fitted numerical result. The pinned BC.GPSM source archives document the software API. No unpublished theory text is distributed."
+    },
+    "higher": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/stage_c_higher_worker.R",
+        "Package_Manuscript/analysis/R/stage_c_simulations.R",
+        "Package_Manuscript/analysis/simulation/stage_b_framework.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_validation_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/higher_arm/performance_by_contrast.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/higher_arm/replication_diagnostics.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/higher_arm/replication_results.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/higher_arm/scenario_summary.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/simulation/stage_b_scenarios.csv"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "original_mcse": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/stage_c_simulations.R",
+        "Package_Manuscript/analysis/simulation/stage_b_framework.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/statistical_diagnostics.R",
+        "Package_Manuscript/analysis/reviewer_20260910/statistical_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/higher_arm/replication_results.csv"
+      ],
+      "protocols": [],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "main_sim": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/stage_c_simulations.R",
+        "Package_Manuscript/analysis/simulation/R/framework.R",
+        "Package_Manuscript/analysis/simulation/R/summarize.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_legacy_validation_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/main_simulation/tables/performance_by_contrast.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/main_simulation/tables/replication_results.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/simulation/config/full_scenarios.csv",
+        "Package_Manuscript/analysis/simulation/config/methods.csv"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "main_design": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/simulation/R/framework.R"
+      ],
+      "presentation_scripts": [],
+      "numeric_inputs": [],
+      "protocols": [
+        "Package_Manuscript/analysis/simulation/config/full_scenarios.csv",
+        "Package_Manuscript/analysis/simulation/config/methods.csv"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "km": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/08_priority1_revisions.R",
+        "Package_Manuscript/analysis/R/stage_c_auxiliary.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_legacy_validation_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/km/tables/km_robustness_results.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/km/tables/km_robustness_summary.csv"
+      ],
+      "protocols": [],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "paired": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/reviewer_worker.R",
+        "Package_Manuscript/analysis/reviewer_20260910/statistical_diagnostics.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/statistical_presentation.R",
+        "Package_Manuscript/analysis/reviewer_20260910/statistical_supplement.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/statistical/mean_coverage_mcse.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/statistical/paired_performance.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/statistical/performance_by_contrast.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/statistical/replication_results.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/reviewer_20260910/STATISTICAL_PROTOCOL.md",
+        "Package_Manuscript/analysis/reviewer_20260910/STATISTICAL_PROTOCOL_CANDIDATE.md"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "app_grid": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/stage_c_applications.R",
+        "Package_Manuscript/analysis/R/stage_c_frames.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_application_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/paired_grid_results.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/split_sensitivity_results.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/paired_grid_results.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/split_sensitivity_results.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/data/raw/actg175.rds",
+        "Package_Manuscript/analysis/data/raw/project_star.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "app_design": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/stage_c_applications.R",
+        "Package_Manuscript/analysis/R/stage_c_frames.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_application_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/fits/gam_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/fits/gbm_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/fits/logit_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/fits/gam_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/fits/gbm_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/fits/logit_lm.rds"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/data/raw/actg175.rds",
+        "Package_Manuscript/analysis/data/raw/project_star.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "app_reference": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/08_priority1_revisions.R",
+        "Package_Manuscript/analysis/R/stage_c_auxiliary.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_application_claims.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/design/tables/actg175_design_sensitivity.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/design/tables/actg175_design_sensitivity_balance.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/design/tables/actg175_design_sensitivity_effects.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/data/raw/actg175.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "primary_actg": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2",
+        "multilevelMatching 1.0.0; R 4.4.2",
+        "historical ANCOVA/HC3 benchmark from Stage C"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/_benchmarks.R",
+        "Package_Manuscript/analysis/R/stage_c_frames.R",
+        "Package_Manuscript/analysis/reviewer_20260910/application_comparator.R",
+        "Package_Manuscript/analysis/reviewer_20260910/reviewer_worker.R"
+      ],
+      "presentation_scripts": [],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/comparator/comparator_results.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/primary_applications.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/benchmark_results.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/data/raw/actg175.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "primary_star": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2",
+        "historical mean-difference/ANCOVA point benchmarks from Stage C"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/_benchmarks.R",
+        "Package_Manuscript/analysis/R/stage_c_frames.R",
+        "Package_Manuscript/analysis/reviewer_20260910/reviewer_worker.R"
+      ],
+      "presentation_scripts": [],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/primary_applications.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/benchmark_results.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/data/raw/project_star.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "worked": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/reviewer_worker.R"
+      ],
+      "presentation_scripts": [],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/worked_example.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/worked_example.rds"
+      ],
+      "protocols": [],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "current_accessor": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/reviewer_worker.R"
+      ],
+      "presentation_scripts": [],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/applications/actg175/balance_max.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/applications/actg175/primary.rds",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/fresh/applications/actg175/reuse_summary.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/data/raw/actg175.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "audit_fixed": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2",
+        "new reviewer diagnostics applied to retained historical fits"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/application_diagnostics.R",
+        "Package_Manuscript/analysis/reviewer_20260910/application_suite.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/application_presentation.R",
+        "Package_Manuscript/analysis/reviewer_20260910/application_report.py"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/actg175_gbm_donor_trace.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/arm_target_balance.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/descriptive_design_flags.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/fixed_probability_reference_points.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/permutation_design_all.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/permutation_summary.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/fixed_design/prediction_benchmarks.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/presentation/donor_assignment_changes.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/presentation/fixed_probability_reference_summary.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/fits/gam_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/fits/gbm_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/fits/logit_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/fits/gam_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/fits/gbm_lm.rds",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/project_star/fits/logit_lm.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "audit_comparator": {
+      "producing_versions": [
+        "multilevelMatching 1.0.0",
+        "R 4.4.2",
+        "suite BC.GPSM namespace pinned to 0.1.0.9000"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/application_comparator.R",
+        "Package_Manuscript/analysis/reviewer_20260910/application_suite.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/application_report.py"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/comparator/comparator_operations.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/comparator/comparator_results.csv",
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/comparator/comparison_to_frozen.csv"
+      ],
+      "protocols": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/benchmark_results.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/applications/actg175/frames.rds"
+      ],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "audit_scaling": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/application_benchmarks.R",
+        "Package_Manuscript/analysis/reviewer_20260910/run_application_operations.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/reviewer_20260910/application_report.py"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/reviewer_20260910/full_verified/application_audit/benchmarks/benchmark_results.csv"
+      ],
+      "protocols": [],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "old_scaling": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9000",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "Package_Manuscript/analysis/R/07_scaling_benchmark.R",
+        "Package_Manuscript/analysis/R/stage_c_auxiliary.R"
+      ],
+      "presentation_scripts": [
+        "Package_Manuscript/analysis/stage_c_presentation.R"
+      ],
+      "numeric_inputs": [
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/scaling/tables/scaling_benchmark_runs.csv",
+        "Package_Manuscript/analysis/output/stage_C_20260908/full/auxiliary/scaling/tables/scaling_benchmark_summary.csv"
+      ],
+      "protocols": [],
+      "note": "Public source and numeric inputs are identified here. Historical and current producing versions remain distinct."
+    },
+    "hand": {
+      "producing_versions": [
+        "BC.GPSM 0.1.0.9001",
+        "R 4.4.2"
+      ],
+      "numerical_scripts": [
+        "examples/hand_reallocation.R"
+      ],
+      "presentation_scripts": [],
+      "numeric_inputs": [],
+      "protocols": [],
+      "note": "Deterministic six-observation donor-reallocation identity check with all inputs declared in the script; use the pinned0.1.0.9001 run-local library. It does not establish sampling inference."
+    }
+  },
+  "unmapped_labels": []
+}

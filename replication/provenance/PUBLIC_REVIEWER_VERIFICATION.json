@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "mode": "reviewer",
+  "R": "4.4.2",
+  "package_version": "0.1.0.9001",
+  "datasets": 40,
+  "datasets_per_cell": 20,
+  "method_records": 720,
+  "method_contrast_rows": 7200,
+  "checkpoint_field_checks": 320,
+  "checkpoint_fields_all_exact": true,
+  "excluded_checkpoint_fields": ["signature", "elapsed_seconds"],
+  "csv_comparisons": {
+    "fresh/primary_applications.csv": {
+      "rows": 9,
+      "exact_dataframe": true,
+      "byte_identical_entire_csv": true
+    },
+    "fresh/worked_example.csv": {
+      "rows": 12,
+      "exact_dataframe": true,
+      "byte_identical_entire_csv": true
+    },
+    "fresh/statistical/replication_results.csv": {
+      "rows": 7200,
+      "exact_dataframe": true,
+      "byte_identical_entire_csv": false
+    },
+    "fresh/statistical/design_diagnostics.csv": {
+      "rows": 800,
+      "exact_dataframe": true,
+      "byte_identical_entire_csv": false
+    },
+    "fresh/statistical/fit_status.csv": {
+      "rows": 720,
+      "exact_dataframe": true,
+      "byte_identical_entire_csv": false
+    },
+    "fresh/statistical/clipping_by_dataset.csv": {
+      "rows": 80,
+      "exact_dataframe": true,
+      "byte_identical_entire_csv": false
+    }
+  },
+  "failed_diagnostic_method_records": 0,
+  "warned_diagnostic_method_records": 0,
+  "top_level_floor_events": 0,
+  "top_level_cap_events": 0,
+  "monte_carlo_se_at_coverage_095": 0.048733971724044818,
+  "first_execution_signature": "c4b682ab5e845bc4a99ae7f0d4693105bef1394bf25d08e520f5d99e03ff57bb",
+  "worker_elapsed_seconds": 103.95400000000001,
+  "invocation_elapsed_seconds": 118.67700000000001,
+  "note": "Fresh relocated public route. Compared to the exact corresponding subset of the full750 archive; timings and source-dependent signatures are excluded. The standalone presentation check overlapped part of the run, so timings are not an isolated hardware benchmark. Primary application/example experimental-inference warnings are expected and remain recorded separately."
+}

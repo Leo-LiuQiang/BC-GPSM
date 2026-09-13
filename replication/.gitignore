@@ -1,0 +1,12 @@
+/runs/
+/_library/
+/PUBLIC_EVIDENCE_MANIFEST.csv
+/Package_Manuscript/analysis/data/raw/
+/Package_Manuscript/analysis/output/
+/Package_Manuscript/output/
+/upstream/
+*.zip
+__pycache__/
+.Rhistory
+.RData
+/library/

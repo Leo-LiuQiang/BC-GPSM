@@ -1,0 +1,11 @@
+scenario_id,k,n,gps_form,outcome_form,support,scenario_seed
+b01_k4_n500_gps_correct,4,500,linear,nonlinear,normal,16010001
+b02_k4_n1500_gps_correct,4,1500,linear,nonlinear,normal,16110001
+b03_k5_n500_gps_correct,5,500,linear,nonlinear,normal,16210001
+b04_k5_n1500_gps_correct,5,1500,linear,nonlinear,normal,16310001
+b05_k4_n500_outcome_correct,4,500,nonlinear,linear,normal,16410001
+b06_k4_n1500_outcome_correct,4,1500,nonlinear,linear,normal,16510001
+b07_k5_n500_outcome_correct,5,500,nonlinear,linear,normal,16610001
+b08_k5_n1500_outcome_correct,5,1500,nonlinear,linear,normal,16710001
+b09_k5_n500_bounded,5,500,linear,nonlinear,bounded,16810001
+b10_k5_n1500_bounded,5,1500,linear,nonlinear,bounded,16910001

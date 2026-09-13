@@ -1,0 +1,3 @@
+"package","version","dataset","license","rows","columns","object_exact","archive_sha256","input_sha256"
+"speff2trial","1.0.5","ACTG175","GPL-2",2139,27,TRUE,"ecb3579670c360786da55346f783091f6b71bf6a49a920ab1224d254cd55e4a1","e32e96a96522571fe1abc3086972f2f1ebd3cf5a135a431782a2942cc3181c4f"
+"AER","1.2-17","STAR","GPL-2 | GPL-3",11598,47,TRUE,"2f35e92208d596c487397c87d8011a9ccb4c376f33ce8fc88338d205e0ae7e7e","6d89284a7e3f5f78087e5d19da01b86fb008a5b2cc1813cb2fc030e4a2d438bc"
