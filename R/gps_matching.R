@@ -1,6 +1,10 @@
 #' GPS- or Covariate-matching ATE estimator (numeric-column interface)
 #'
-#' For cross-fitted inference, use dr_gpsm(); gps_matching()'s bootstrap is intended for standalone (non-cross-fitted) usage.
+#' For cross-fitted estimation, use [dr_gpsm()]. This lower-level function does
+#' not construct out-of-fold predictions. Its stored-contribution bootstrap
+#' supplies nominal pointwise intervals; see [dr_gpsm()] for inference scope.
+#' Equal-distance donors follow `RANN::nn2()` and the supplied row order;
+#' exact ties need not be invariant to row permutation.
 #'
 #' @param data        Data frame
 #' @param treatment   Column index of the treatment variable (factor)
@@ -14,11 +18,22 @@
 #' @param standardize Logical; standardize covariate features before matching
 #' @param ridge       Small ridge for covariance in Mahalanobis whitening
 #' @param match_ratio Integer >= 1; number of matches per unit per target group
-#' @param return_tau  Logical; if TRUE, also return tau (and tau_centered)
-#' @param do_boot     Logical; if TRUE, compute bootstrap CI within this fold; if FALSE, skip (ci_* = NA)
-#' @param boot_weight Bootstrap reweighting scheme: 'multinom' or 'exp' (only used when \code{do_boot=TRUE}).
+#' @param return_tau  Logical; if TRUE, also return contrast contributions `tau`
+#'   and treatment contributions `psi`.
+#' @param do_boot Logical; FALSE by default. TRUE explicitly requests experimental
+#'   nominal pointwise multiplier intervals and emits an inference warning.
+#'   No nuisance model or donor graph is refitted; FALSE leaves ci_* as NA.
+#' @param boot_weight Multiplier scheme: 'exp' (default) or 'multinom'.
+#' @param bootstrap_seed Nonnegative integer seed (default 12345); NULL continues
+#'   the caller's stream. Caller RNG state is restored on return or error.
+#' @param return_design Logical; retain the actual matching coordinates, donor
+#'   indices, distances, cross-arm reuse counts, and donor weights.
 #'
-#' @return list(estimate, ci_lower, ci_upper, tau?, tau_centered?)
+#' @return A list with `estimate`, `ci_lower`, and `ci_upper`; optionally
+#'   `tau` and `psi` when `return_tau = TRUE`, and `design` when
+#'   `return_design = TRUE`. The design stores actual coordinates, donor indices,
+#'   distances, cross-arm reuse counts, and donor weights. Each target-arm
+#'   observation contributes itself once, plus cross-arm reuse divided by M.
 #' @export
 #'
 #' @examples
@@ -68,7 +83,13 @@ gps_matching <- function(data,
                          match_ratio = 1L,
                          return_tau = FALSE,
                          do_boot = FALSE,
-                         boot_weight = c("multinom","exp")) {
+                         boot_weight = c("exp","multinom"),
+                         return_design = FALSE,
+                         bootstrap_seed = 12345) {
+
+  restore_rng <- .bcgpsm_preserve_rng()
+  on.exit(restore_rng(), add = TRUE)
+  .bcgpsm_validate_seed(bootstrap_seed, "bootstrap_seed", allow_null = TRUE)
 
   if (!requireNamespace("RANN", quietly = TRUE)) {
     stop("Package 'RANN' is required for matching (RANN::nn2).")
@@ -78,11 +99,14 @@ gps_matching <- function(data,
   cov_distance <- match.arg(cov_distance)
   boot_weight  <- match.arg(boot_weight)
 
-  stopifnot(is.numeric(match_ratio), length(match_ratio) == 1L, match_ratio >= 1)
+  if (!is.numeric(match_ratio) || length(match_ratio) != 1L || is.na(match_ratio) ||
+      !is.finite(match_ratio) || match_ratio < 1 || match_ratio != floor(match_ratio)) {
+    stop("`match_ratio` must be an integer greater than or equal to 1.", call. = FALSE)
+  }
   match_ratio <- as.integer(match_ratio)
 
   if (isTRUE(do_boot)) {
-    if (is.null(nboot) || length(nboot) != 1L || !is.finite(nboot) || nboot < 1) {
+    if (is.null(nboot) || length(nboot) != 1L || !is.finite(nboot) || nboot < 1 || nboot != floor(nboot)) {
       stop("When do_boot=TRUE, please provide a valid nboot (integer >= 1).")
     }
     nboot <- as.integer(nboot)
@@ -101,7 +125,7 @@ gps_matching <- function(data,
   if (ncol(pred) != n) stop("`pred` must have ncol equal to nrow(data) within this fold.")
 
   ## outcome
-  y <- data[[outcome]]
+  y <- .bcgpsm_outcome_numeric(data[[outcome]])$values
 
   ## --- Build matching feature matrix Z_all (n x d) ---
   if (match_on == "gps") {
@@ -116,6 +140,8 @@ gps_matching <- function(data,
     }
 
     Z_all <- as.matrix(data[, loggps_cols, drop = FALSE])
+    if (any(!is.finite(Z_all))) stop("Found non-finite loggps_* matching coordinates.", call. = FALSE)
+    coordinate_health <- .bcgpsm_coordinate_health(Z_all)
     Z_all <- scale(Z_all)
     Z_all[is.na(Z_all)] <- 0
     if (any(!is.finite(Z_all))) {
@@ -128,6 +154,7 @@ gps_matching <- function(data,
     }
 
     X <- stats::model.matrix(~ . - 1, data = data[, covariate, drop = FALSE])
+    coordinate_health <- .bcgpsm_coordinate_health(X)
 
     keep <- which(apply(X, 2, function(v) stats::var(v) > 0))
     if (length(keep) == 0L) stop("All covariate columns have zero variance in this fold.")
@@ -139,19 +166,14 @@ gps_matching <- function(data,
     }
 
     if (cov_distance == "mahalanobis") {
-      S <- stats::cov(X)
-      scale0 <- mean(diag(S))
-      if (!is.finite(scale0) || scale0 <= 0) scale0 <- 1
-      diag(S) <- diag(S) + ridge * scale0
-      L <- tryCatch(chol(solve(S)), error = function(e) NULL)
-      if (is.null(L)) {
-        eig <- eigen(S, symmetric = TRUE)
-        L <- eig$vectors %*% diag(1 / sqrt(pmax(eig$values, ridge))) %*% t(eig$vectors)
-      }
-      X <- X %*% L
+      X <- .bcgpsm_mahalanobis_coordinates(X, ridge = ridge)
     }
 
     Z_all <- as.matrix(X)
+  }
+
+  if (any(coordinate_health$zero_variance | coordinate_health$near_constant)) {
+    warning("Zero or near-constant matching coordinates detected. Zero-variance GPS coordinates contribute zero distance; nonzero scaling is unchanged. Inspect matching_diagnostics() and the retained donor graph.", call. = FALSE)
   }
 
   ## --- Indices by treatment ---
@@ -162,6 +184,8 @@ gps_matching <- function(data,
   ## --- Build matches[[t]] for NOT-treated units only (treated units conceptually have J_t(i)={i}) ---
   matches <- vector("list", K)
   names(matches) <- tlev
+  distances <- vector("list", K)
+  names(distances) <- tlev
 
   for (k in seq_len(K)) {
     donors  <- idx_by_t[[k]]
@@ -179,28 +203,36 @@ gps_matching <- function(data,
 
     # Initialize matches matrix (n x M) for consistency/debug; treated rows not used for omega counting
     mat <- matrix(NA_integer_, nrow = n, ncol = M)
+    distance_mat <- matrix(NA_real_, nrow = n, ncol = M)
 
     if (length(not_t) > 0) {
       Z_don <- Z_all[donors, , drop = FALSE]
       Z_q   <- Z_all[not_t, , drop = FALSE]
 
-      nn <- RANN::nn2(data = Z_don, query = Z_q, k = M,
-                      treetype = "kd", searchtype = "priority")$nn.idx
+      nearest <- RANN::nn2(data = Z_don, query = Z_q, k = M,
+                          treetype = "kd", searchtype = "priority")
+      nn <- nearest$nn.idx
       if (M == 1L) nn <- matrix(nn, nrow = length(not_t), ncol = 1L)
 
       # Map donor-row indices back to global indices
       mat[not_t, ] <- matrix(donors[as.vector(nn)], nrow = length(not_t), ncol = M)
+      distance_mat[not_t, ] <- matrix(nearest$nn.dists,
+                                     nrow = length(not_t), ncol = M)
     }
 
     # Enforce algorithmic convention J_t(i) = {i} for treated i
     # (store i in first column; remaining columns left NA to avoid accidental multi-count)
     mat[treated, 1L] <- treated
+    distance_mat[treated, 1L] <- 0
 
     matches[[k]] <- mat
+    distances[[k]] <- distance_mat
   }
 
   ## --- Compute psi_all (K x n) by the note formula (Step 4) ---
   psi_all <- matrix(NA_real_, nrow = K, ncol = n, dimnames = list(tlev, NULL))
+  reuse_counts <- matrix(0L, nrow = K, ncol = n, dimnames = list(tlev, NULL))
+  donor_weights <- matrix(0, nrow = K, ncol = n, dimnames = list(tlev, NULL))
 
   for (k in seq_len(K)) {
     treated <- idx_by_t[[k]]
@@ -218,11 +250,13 @@ gps_matching <- function(data,
       }
     }
 
-    # omega_i = (1/M) * sum_{ell in I_b} 1{i in J_t(ell)}
-    # For treated i: J_t(i) = {i} contributes +1, so omega gets +1/M in addition to being used by not_t units.
+    # Cross-arm reuse contributes count/M. An observed target-arm outcome
+    # contributes once, independently of M, giving total weight 1 + count/M.
     omega <- match_count_not / M
 
     coef_i <- 1 + omega
+    reuse_counts[k, ] <- match_count_not
+    donor_weights[k, treated] <- coef_i[treated]
     a_t <- as.numeric(pred[k, ])
 
     # psi_{t,i} = a_{t,i} + 1(T_i=t)*(1+omega_i)*(Y_i - a_{t,i})
@@ -247,23 +281,19 @@ gps_matching <- function(data,
 
   ## --- Optional bootstrap CI ---
   if (isTRUE(do_boot)) {
-    delta_star <- matrix(NA_real_, nrow = nboot, ncol = P)
-    for (b in seq_len(nboot)) {
-      W <- if (boot_weight == "exp") {
-        stats::rexp(n, rate = 1)
-      } else {
-        as.numeric(stats::rmultinom(1, size = n, prob = rep(1/n, n)))
-      }
-      Wc <- W - mean(W)
-      delta_star[b, ] <- drop(crossprod(Wc, t(tau_contrib))) / n
-    }
-    q_lo <- apply(delta_star, 2, stats::quantile, probs = 0.025, names = FALSE)
-    q_hi <- apply(delta_star, 2, stats::quantile, probs = 0.975, names = FALSE)
-    ci_lower <- tau_hat - q_hi
-    ci_upper <- tau_hat - q_lo
+    warning(.bcgpsm_inference_scope(), call. = FALSE)
+    if (!is.null(bootstrap_seed)) set.seed(bootstrap_seed)
+    intervals <- .bcgpsm_multiplier_intervals(tau_contrib, nboot, boot_weight)
+    ci_lower <- intervals$ci_lower
+    ci_upper <- intervals$ci_upper
   } else {
     ci_lower <- rep(NA_real_, P)
     ci_upper <- rep(NA_real_, P)
+  }
+
+  geometry_summary <- .bcgpsm_geometry_summary(Z_all, T_fac, distances, donor_weights)
+  if (any(geometry_summary$high_duplicate_coordinates | geometry_summary$high_concentration)) {
+    warning("High donor-coordinate duplication or weight concentration detected; equal-distance selection follows RANN row order. Inspect the retained graph and matching_diagnostics().", call. = FALSE)
   }
 
   out <- list(
@@ -275,6 +305,13 @@ gps_matching <- function(data,
   if (isTRUE(return_tau)) {
     out$tau <- tau_contrib
     out$psi <- psi_all
+  }
+  if (isTRUE(return_design)) {
+    out$design <- list(coordinates = Z_all, matches = matches,
+                       distances = distances, reuse_counts = reuse_counts,
+                       weights = donor_weights,
+                       coordinate_summary = coordinate_health,
+                       geometry_summary = geometry_summary)
   }
 
   out

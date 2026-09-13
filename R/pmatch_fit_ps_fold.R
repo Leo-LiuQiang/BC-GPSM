@@ -134,8 +134,14 @@ pmatch_fit_ps_fold <- function(train_df, eval_df,
       e_hat <- stats::predict(fit, newdata = eval_df, type = "probs")
 
       if (is.null(dim(e_hat))) {
-        e_hat <- cbind(1 - e_hat, e_hat)
-        colnames(e_hat) <- tr_levels
+        if (length(tr_levels) == 2L) {
+          e_hat <- cbind(1 - e_hat, e_hat)
+          colnames(e_hat) <- tr_levels
+        } else {
+          # nnet drops the row dimension for a single multiclass prediction.
+          e_hat <- matrix(e_hat, nrow = 1L,
+                          dimnames = list(rownames(eval_df), names(e_hat)))
+        }
       } else {
         e_hat <- e_hat[, tr_levels, drop = FALSE]
       }

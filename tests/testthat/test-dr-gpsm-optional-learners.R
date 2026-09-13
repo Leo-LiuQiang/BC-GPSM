@@ -22,14 +22,14 @@ optional_fit_args <- function(data, ...) {
 expect_valid_optional_fit <- function(fit) {
   expect_named(fit$estimate, c("BvA", "CvA", "CvB"))
   expect_true(all(is.finite(fit$estimate)))
-  expect_true(all(is.finite(fit$ci_lower)))
-  expect_true(all(is.finite(fit$ci_upper)))
+  expect_null(fit$ci_lower)
+  expect_null(fit$ci_upper)
 }
 
 test_that("dr_gpsm completes a full GBM GPS run when installed", {
   skip_if_not_installed("gbm")
   dat <- make_three_arm_data(n_per_arm = 24, seed = 501)
-  fit <- do.call(
+  fit <- expect_warning_value(do.call(
     dr_gpsm,
     optional_fit_args(
       dat,
@@ -45,7 +45,7 @@ test_that("dr_gpsm completes a full GBM GPS run when installed", {
         verbose = FALSE
       ))
     )
-  )
+  ), "High donor-coordinate duplication")
   expect_valid_optional_fit(fit)
 })
 
@@ -66,7 +66,7 @@ test_that("dr_gpsm completes a full GAM GPS run when installed", {
 test_that("dr_gpsm completes a full XGBoost GPS run when installed", {
   skip_if_not_installed("xgboost")
   dat <- make_three_arm_data(n_per_arm = 24, seed = 503)
-  fit <- do.call(
+  fit <- expect_warning_value(do.call(
     dr_gpsm,
     optional_fit_args(
       dat,
@@ -81,7 +81,7 @@ test_that("dr_gpsm completes a full XGBoost GPS run when installed", {
         verbose = 0
       ))
     )
-  )
+  ), "High donor-coordinate duplication")
   expect_valid_optional_fit(fit)
 })
 

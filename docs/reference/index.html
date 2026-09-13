@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,8 +19,9 @@
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Minimal BC-GPSM workflow</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Fitted-object workflow</a></li>
   </ul></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM/tree/main/replication">Replication</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM" aria-label="GitHub"><span class="fa fab fa-github"></span></a></li>
@@ -42,9 +43,9 @@
     </div>
 
     <div class="section level2">
-      <h2 id="main-workflow">Main workflow<a class="anchor" aria-label="anchor" href="#main-workflow"></a></h2>
+      <h2 id="estimation-and-fitted-objects">Estimation and fitted objects<a class="anchor" aria-label="anchor" href="#estimation-and-fitted-objects"></a></h2>
 
-      <div class="section-desc"><p>Functions most users need for an analysis.</p></div>
+      <div class="section-desc"><p>Fit BC.GPSM and work with the returned object through standard R methods.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -56,7 +57,7 @@
           <code><a href="dr_gpsm.html">dr_gpsm()</a></code>
 
         </dt>
-        <dd>Doubly-robust GPS matching estimator</dd>
+        <dd>Bias-corrected GPS matching estimator</dd>
 
         <dt>
 
@@ -64,6 +65,29 @@
 
         </dt>
         <dd>Methods for BC.GPSM fitted objects</dd>
+      </dl></div><div class="section level2">
+      <h2 id="diagnostics">Diagnostics<a class="anchor" aria-label="anchor" href="#diagnostics"></a></h2>
+
+      <div class="section-desc"><p>Inspect the retained matching design, overlap, balance, distances, and donor reuse.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="matching_design.html">matching_design()</a></code>
+
+        </dt>
+        <dd>Retrieve the design used by a BC.GPSM fit</dd>
+
+        <dt>
+
+          <code><a href="matching_diagnostics.html">matching_diagnostics()</a></code>
+
+        </dt>
+        <dd>Summarize diagnostics from the fitted matching design</dd>
 
         <dt>
 

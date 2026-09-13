@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Minimal BC-GPSM Workflow • BC.GPSM</title>
+<title>BC.GPSM Fitted-Object Workflow • BC.GPSM</title>
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Source_Sans_3-0.4.10/font.css" rel="stylesheet">
@@ -14,7 +14,7 @@
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Minimal BC-GPSM Workflow">
+<meta property="og:title" content="BC.GPSM Fitted-Object Workflow">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,9 +38,10 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Minimal BC-GPSM workflow</a></li>
+<li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Fitted-object workflow</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM/tree/main/replication">Replication</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -68,7 +69,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Minimal BC-GPSM Workflow</h1>
+      <h1>BC.GPSM Fitted-Object Workflow</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/Leo-LiuQiang/BC-GPSM/blob/HEAD/vignettes/drgpsm-workflow.Rmd" class="external-link"><code>vignettes/drgpsm-workflow.Rmd</code></a></small>
@@ -77,10 +78,10 @@
 
     
     
-<p>This article shows a minimal end-to-end workflow for
-<code>BC.GPSM</code> (<code>BC-GPSM</code>). The example uses simulated
-data with three treatment groups, six baseline covariates, and a
-continuous outcome.</p>
+<p>This article shows an end-to-end workflow for <code>BC.GPSM</code>
+(<code>BC-GPSM</code>), including the standard R methods available for
+its fitted objects. The example uses simulated data with three treatment
+groups, six baseline covariates, and a continuous outcome.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://leo-liuqiang.github.io/BC-GPSM/">BC.GPSM</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -147,8 +148,8 @@ potential outcome under <code>A</code>.</p>
 <span>  outcome <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  gps_model <span class="op">=</span> <span class="st">"logit"</span>,</span>
 <span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span>,</span>
-<span>  folds <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  nboot <span class="op">=</span> <span class="fl">50</span></span>
+<span>  folds <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  inference <span class="op">=</span> <span class="st">"none"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span></span>
@@ -157,18 +158,20 @@ potential outcome under <code>A</code>.</p>
 <span><span class="co">#&gt; Treatments:  A, B, C</span></span>
 <span><span class="co">#&gt; GPS reference: A</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Pairwise treatment contrasts (95% intervals):</span></span>
-<span><span class="co">#&gt;  contrast estimate ci_lower ci_upper</span></span>
-<span><span class="co">#&gt;       BvA   0.3842  0.09205   0.5607</span></span>
-<span><span class="co">#&gt;       CvA   1.0971  0.85642   1.3744</span></span>
-<span><span class="co">#&gt;       CvB   0.7130  0.42319   1.0128</span></span>
+<span><span class="co">#&gt; Pairwise treatment contrasts (point estimates only):</span></span>
+<span><span class="co">#&gt;  contrast estimate</span></span>
+<span><span class="co">#&gt;       BvA   0.4166</span></span>
+<span><span class="co">#&gt;       CvA   1.1543</span></span>
+<span><span class="co">#&gt;       CvB   0.7377</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Point estimates only; experimental multiplier inference was not requested.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; BC.GPSM model summary</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Call:</span></span>
 <span><span class="co">#&gt; dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7, </span></span>
-<span><span class="co">#&gt;     outcome = 8, gps_model = "logit", outcome_model = "lm", folds = 2, </span></span>
-<span><span class="co">#&gt;     nboot = 50)</span></span>
+<span><span class="co">#&gt;     outcome = 8, gps_model = "logit", outcome_model = "lm", folds = 5, </span></span>
+<span><span class="co">#&gt;     inference = "none")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Analysis sample:</span></span>
 <span><span class="co">#&gt;   Observations: 300</span></span>
@@ -177,33 +180,423 @@ potential outcome under <code>A</code>.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Estimator settings:</span></span>
 <span><span class="co">#&gt;   GPS / outcome models: logit / lm</span></span>
-<span><span class="co">#&gt;   Cross-fitting folds: 2</span></span>
+<span><span class="co">#&gt;   Cross-fitting folds: 5</span></span>
 <span><span class="co">#&gt;   Matching: gps, ratio = 1</span></span>
-<span><span class="co">#&gt;   Multiplier bootstrap: 50 multinom draws</span></span>
+<span><span class="co">#&gt;   Inference: none (point estimates only)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Pairwise treatment contrasts:</span></span>
-<span><span class="co">#&gt;  contrast estimate ci_lower ci_upper</span></span>
-<span><span class="co">#&gt;       BvA   0.3842  0.09205   0.5607</span></span>
-<span><span class="co">#&gt;       CvA   1.0971  0.85642   1.3744</span></span>
-<span><span class="co">#&gt;       CvB   0.7130  0.42319   1.0128</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   contrast  estimate   ci_lower ci_upper</span></span>
-<span><span class="co">#&gt; 1      BvA 0.3841538 0.09204874 0.560658</span></span>
-<span><span class="co">#&gt; 2      CvA 1.0971292 0.85642357 1.374370</span></span>
-<span><span class="co">#&gt; 3      CvB 0.7129754 0.42319271 1.012751</span></span></code></pre></div>
+<span><span class="co">#&gt;  contrast estimate</span></span>
+<span><span class="co">#&gt;       BvA   0.4166</span></span>
+<span><span class="co">#&gt;       CvA   1.1543</span></span>
+<span><span class="co">#&gt;       CvB   0.7377</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Point estimates only; experimental multiplier inference was not requested.</span></span></code></pre></div>
 <p>The concise print method is intended for interactive work, while
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> records the retained sample size, treatment-arm
 counts, nuisance models, matching specification, and
-multiplier-bootstrap settings. The original list components
-<code>fit$estimate</code>, <code>fit$ci_lower</code>, and
-<code>fit$ci_upper</code> remain available for existing analysis
-scripts.</p>
+multiplier-bootstrap settings. The three list names remain available;
+<code>fit$ci_lower</code> and <code>fit$ci_upper</code> are NULL unless
+experimental inference was explicitly requested.</p>
+</div>
+<div class="section level2">
+<h2 id="experimental-inference-and-reproducible-randomness">Experimental Inference and Reproducible Randomness<a class="anchor" aria-label="anchor" href="#experimental-inference-and-reproducible-randomness"></a>
+</h2>
+<p>Point estimates are the default. <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> never
+computes intervals implicitly. To study the stored-contribution
+multiplier procedure, explicitly opt in:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">experimental_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span>
+<span>  <span class="va">dat</span>, treatment <span class="op">=</span> <span class="fl">1</span>, treatment_ref <span class="op">=</span> <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">7</span>, outcome <span class="op">=</span> <span class="fl">8</span>,</span>
+<span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span>, folds <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  inference <span class="op">=</span> <span class="st">"experimental_multiplier"</span>, nboot <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  boot_weight <span class="op">=</span> <span class="st">"exp"</span>, bootstrap_seed <span class="op">=</span> <span class="fl">12345</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Experimental nominal pointwise intervals: general bootstrap validity</span></span>
+<span><span class="co">#&gt; for pooled matching remains unestablished.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">experimental_fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         2.5 %    97.5 %</span></span>
+<span><span class="co">#&gt; BvA 0.1782816 0.7080546</span></span>
+<span><span class="co">#&gt; CvA 0.8016098 1.4384901</span></span>
+<span><span class="co">#&gt; CvB 0.3313897 1.0988185</span></span></code></pre></div>
+<p>This call warns that general bootstrap validity for pooled matching
+remains unestablished. The small draw count illustrates the interface.
+More draws reduce Monte Carlo error in conditional quantiles; they do
+not validate inference. Print, summary and plot methods label requested
+intervals as experimental.</p>
+<p><code>fold_seed</code>, <code>gps_seed</code>,
+<code>outcome_seed</code> and <code>bootstrap_seed</code> control
+separate stages, and fitting restores the caller’s RNG state even after
+an error. Use <code>fold_id</code> to supply consecutive integer labels
+for all original input rows; complete-case filtering subsets these
+labels. Every retained evaluation fold must be nonempty and every
+training split must contain all treatments. A held-out fold need not
+contain all treatments. Explicit <code>folds</code> must agree with the
+labels. <code>bootstrap_seed = NULL</code> deliberately continues the
+post-learner RNG stream for legacy reproduction and makes draws
+sensitive to learner RNG consumption.</p>
+<p>Binary numeric outcomes use 0/1. Recognized factor event labels are
+<code>1</code>, <code>yes</code>, <code>true</code>, <code>case</code>,
+<code>event</code> or <code>one</code>, with corresponding negative
+labels <code>0</code>, <code>no</code>, <code>false</code>,
+<code>control</code>, <code>non-event</code>, <code>nonevent</code> or
+<code>zero</code>, ignoring case. Factor order does not change the
+event; the same numeric mapping is used before both nuisance fitting and
+matching. Other factor labels require explicit numeric 0/1 encoding.</p>
+</div>
+<div class="section level2">
+<h2 id="work-with-the-fitted-object">Work with the Fitted Object<a class="anchor" aria-label="anchor" href="#work-with-the-fitted-object"></a>
+</h2>
+<p><code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> returns an object with class
+<code>bcgpsm</code>. Standard R generics provide stable interfaces for
+extracting, reporting, and plotting the results:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Operation</th>
+<th align="left">Result</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>print(fit)</code></td>
+<td align="left">Pairwise estimates, with experimental limits only if
+requested</td>
+</tr>
+<tr class="even">
+<td align="left"><code>summary(fit)</code></td>
+<td align="left">Analysis sample, treatment arms, nuisance models,
+matching, and bootstrap settings</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>coef(fit)</code></td>
+<td align="left">Named pairwise treatment-effect estimates</td>
+</tr>
+<tr class="even">
+<td align="left"><code>confint(fit)</code></td>
+<td align="left">Stored experimental limits after opt-in; errors for
+point-only fits</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>nobs(fit)</code></td>
+<td align="left">Number of observations retained for analysis</td>
+</tr>
+<tr class="even">
+<td align="left"><code>as.data.frame(fit)</code></td>
+<td align="left">Tidy one-row-per-contrast result table</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>plot(fit)</code></td>
+<td align="left">Treatment-contrast forest plot</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "bcgpsm" "list"</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       BvA       CvA       CvB </span></span>
+<span><span class="co">#&gt; 0.4165774 1.1542516 0.7376742</span></span>
+<span><span class="co"># No confidence limits are present in this point-only fit.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 300</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   contrast  estimate</span></span>
+<span><span class="co">#&gt; 1      BvA 0.4165774</span></span>
+<span><span class="co">#&gt; 2      CvA 1.1542516</span></span>
+<span><span class="co">#&gt; 3      CvB 0.7376742</span></span></code></pre></div>
+<p>The fitted object retains metadata and the observation-level matching
+design, including the analysis variables. Its structured summary can be
+inspected programmatically:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="va">fit_summary</span><span class="op">$</span><span class="va">arm_counts</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   A   B   C </span></span>
+<span><span class="co">#&gt; 113  86 101</span></span>
+<span><span class="va">fit_summary</span><span class="op">$</span><span class="va">settings</span></span>
+<span><span class="co">#&gt; $gps_model</span></span>
+<span><span class="co">#&gt; [1] "logit"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $outcome_model</span></span>
+<span><span class="co">#&gt; [1] "lm"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $folds</span></span>
+<span><span class="co">#&gt; [1] 5</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $fold_seed</span></span>
+<span><span class="co">#&gt; [1] 12345</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $fold_id_supplied</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $match_on</span></span>
+<span><span class="co">#&gt; [1] "gps"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $cov_distance</span></span>
+<span><span class="co">#&gt; [1] "mahalanobis"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $standardize</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $match_ratio</span></span>
+<span><span class="co">#&gt; [1] 1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $nboot</span></span>
+<span><span class="co">#&gt; [1] 0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $inference</span></span>
+<span><span class="co">#&gt; [1] "none"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $bootstrap_seed</span></span>
+<span><span class="co">#&gt; [1] 12345</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $boot_weight</span></span>
+<span><span class="co">#&gt; [1] "exp"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $gps_tune</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $gps_seed</span></span>
+<span><span class="co">#&gt; [1] 12345</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $outcome_tune</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $outcome_seed</span></span>
+<span><span class="co">#&gt; [1] 12345</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $gps_params</span></span>
+<span><span class="co">#&gt; NULL</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $outcome_params</span></span>
+<span><span class="co">#&gt; NULL</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $two_step_calibration</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $calib_shrinkage</span></span>
+<span><span class="co">#&gt; [1] 1</span></span></code></pre></div>
+<p>Existing estimate extraction remains available. Scripts that require
+interval bounds must now request experimental inference explicitly. For
+example, the standard coefficient extractor and the legacy estimate
+component contain the same named vector:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="va">fit</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="plot-treatment-contrasts">Plot Treatment Contrasts<a class="anchor" aria-label="anchor" href="#plot-treatment-contrasts"></a>
+</h2>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="drgpsm-workflow_files/figure-html/plot-treatment-contrasts-1.png" class="r-plt" alt="" width="672"></p>
-<p>For final analyses, use a larger <code>nboot</code> such as
-<code>500</code> or more. The smaller value above keeps the example
-quick to run.</p>
+<p><img src="drgpsm-workflow_files/figure-html/plot-treatment-contrasts-1.png" class="r-plt" alt="Point estimates of the three pairwise treatment contrasts and a vertical reference line at zero." width="672"></p>
+<p>The smaller bootstrap count above keeps the example quick to run. The
+primary manuscript applications use five folds and 4,000 exponential
+draws. Larger counts reduce Monte Carlo error in interval endpoints;
+they do not establish statistical validity. The intervals are nominal
+and pointwise. General variance and bootstrap validity for the
+implemented pooled estimator remain unestablished, and causal coverage
+requires a valid sampling approximation as well as negligible remaining
+bias. The companion paper’s blockwise theorem does not automatically
+cover this estimator. Clustered and simultaneous inference are
+unsupported.</p>
+</div>
+<div class="section level2">
+<h2 id="inspect-the-actual-matching-design">Inspect the Actual Matching Design<a class="anchor" aria-label="anchor" href="#inspect-the-actual-matching-design"></a>
+</h2>
+<p>The revised development source retains the predictions and donors
+from the fit. These accessors use those stored quantities without
+fitting models or selecting matches again:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/matching_design.html">matching_design</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">row_index</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 1 2 3 4 5 6</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">fold_id</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 5 5 1 4 3 2</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">matches</span><span class="op">$</span><span class="va">B</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      [,1]</span></span>
+<span><span class="co">#&gt; [1,]   11</span></span>
+<span><span class="co">#&gt; [2,]  235</span></span>
+<span><span class="co">#&gt; [3,]    3</span></span>
+<span><span class="co">#&gt; [4,]  235</span></span>
+<span><span class="co">#&gt; [5,]  103</span></span>
+<span><span class="co">#&gt; [6,]  102</span></span>
+<span><span class="va">diagnostics</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/matching_diagnostics.html">matching_diagnostics</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">balance_max</span></span>
+<span><span class="co">#&gt;      covariate sample    abs_smd</span></span>
+<span><span class="co">#&gt; 1          age  After 0.21304311</span></span>
+<span><span class="co">#&gt; 2    biomarker  After 0.17487335</span></span>
+<span><span class="co">#&gt; 3  clinicRural  After 0.30813975</span></span>
+<span><span class="co">#&gt; 4  clinicUrban  After 0.30813975</span></span>
+<span><span class="co">#&gt; 5     distance  After 0.12699241</span></span>
+<span><span class="co">#&gt; 6     prior_tx  After 0.14698885</span></span>
+<span><span class="co">#&gt; 7     severity  After 0.05059252</span></span>
+<span><span class="co">#&gt; 8          age Before 0.18465670</span></span>
+<span><span class="co">#&gt; 9    biomarker Before 0.21700342</span></span>
+<span><span class="co">#&gt; 10 clinicRural Before 0.25683598</span></span>
+<span><span class="co">#&gt; 11 clinicUrban Before 0.25683598</span></span>
+<span><span class="co">#&gt; 12    distance Before 0.22634630</span></span>
+<span><span class="co">#&gt; 13    prior_tx Before 0.22023213</span></span>
+<span><span class="co">#&gt; 14    severity Before 0.13573839</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">probability_summary</span></span>
+<span><span class="co">#&gt;   treatment   minimum       q01       q05    median proportion_below_0_05</span></span>
+<span><span class="co">#&gt; 1         A 0.1748560 0.2145578 0.2412966 0.3727147                     0</span></span>
+<span><span class="co">#&gt; 2         B 0.1156732 0.1598228 0.1908970 0.2906836                     0</span></span>
+<span><span class="co">#&gt; 3         C 0.1500536 0.1828240 0.2154516 0.3308469                     0</span></span>
+<span><span class="co">#&gt;   proportion_at_clip proportion_floor_applied</span></span>
+<span><span class="co">#&gt; 1                  0                        0</span></span>
+<span><span class="co">#&gt; 2                  0                        0</span></span>
+<span><span class="co">#&gt; 3                  0                        0</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">match_distance_summary</span></span>
+<span><span class="co">#&gt;   target     minimum        q25    median       q75       q95       q99</span></span>
+<span><span class="co">#&gt; 1      A 0.018649977 0.08768917 0.1421730 0.2306022 0.5255651 0.6745991</span></span>
+<span><span class="co">#&gt; 2      B 0.004442082 0.09952911 0.1582764 0.2398393 0.5499483 0.7190065</span></span>
+<span><span class="co">#&gt; 3      C 0.004442082 0.08473579 0.1441486 0.2417211 0.5676332 0.8750414</span></span>
+<span><span class="co">#&gt;     maximum</span></span>
+<span><span class="co">#&gt; 1 0.9841406</span></span>
+<span><span class="co">#&gt; 2 1.1940994</span></span>
+<span><span class="co">#&gt; 3 1.3907888</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">reuse_summary</span></span>
+<span><span class="co">#&gt;   target donors total_weight maximum_reuse_weight q95_reuse_weight</span></span>
+<span><span class="co">#&gt; 1      A    113          300                    9             6.00</span></span>
+<span><span class="co">#&gt; 2      B     86          300                   11             7.75</span></span>
+<span><span class="co">#&gt; 3      C    101          300                    9             6.00</span></span>
+<span><span class="co">#&gt;   q99_reuse_weight effective_sample_size top_one_percent_weight_share</span></span>
+<span><span class="co">#&gt; 1             6.88              85.71429                   0.05333333</span></span>
+<span><span class="co">#&gt; 2            10.15              60.48387                   0.03666667</span></span>
+<span><span class="co">#&gt; 3             8.00              74.25743                   0.05666667</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">target_balance</span></span>
+<span><span class="co">#&gt;    treatment   covariate sample         mean target_mean denominator</span></span>
+<span><span class="co">#&gt; 1          A         age Before 50.425734777 50.27553126   7.5662381</span></span>
+<span><span class="co">#&gt; 2          A   biomarker Before -0.046977153  0.01376880   0.7711092</span></span>
+<span><span class="co">#&gt; 3          A    severity Before  0.100259197  0.03424884   0.9905006</span></span>
+<span><span class="co">#&gt; 4          A    distance Before -0.082047313 -0.02328150   0.5725686</span></span>
+<span><span class="co">#&gt; 5          A    prior_tx Before  0.575221239  0.52333333   0.5002898</span></span>
+<span><span class="co">#&gt; 6          A clinicRural Before  0.592920354  0.53666667   0.4994869</span></span>
+<span><span class="co">#&gt; 7          A clinicUrban Before  0.407079646  0.46333333   0.4994869</span></span>
+<span><span class="co">#&gt; 8          A         age  After 49.889825167 50.27553126   7.5662381</span></span>
+<span><span class="co">#&gt; 9          A   biomarker  After  0.041297134  0.01376880   0.7711092</span></span>
+<span><span class="co">#&gt; 10         A    severity  After  0.017401255  0.03424884   0.9905006</span></span>
+<span><span class="co">#&gt; 11         A    distance  After -0.080869493 -0.02328150   0.5725686</span></span>
+<span><span class="co">#&gt; 12         A    prior_tx  After  0.583333333  0.52333333   0.5002898</span></span>
+<span><span class="co">#&gt; 13         A clinicRural  After  0.563333333  0.53666667   0.4994869</span></span>
+<span><span class="co">#&gt; 14         A clinicUrban  After  0.436666667  0.46333333   0.4994869</span></span>
+<span><span class="co">#&gt; 15         B         age Before 50.911120783 50.27553126   7.5662381</span></span>
+<span><span class="co">#&gt; 16         B   biomarker Before -0.021641253  0.01376880   0.7711092</span></span>
+<span><span class="co">#&gt; 17         B    severity Before  0.029196768  0.03424884   0.9905006</span></span>
+<span><span class="co">#&gt; 18         B    distance Before -0.028579350 -0.02328150   0.5725686</span></span>
+<span><span class="co">#&gt; 19         B    prior_tx Before  0.523255814  0.52333333   0.5002898</span></span>
+<span><span class="co">#&gt; 20         B clinicRural Before  0.465116279  0.53666667   0.4994869</span></span>
+<span><span class="co">#&gt; 21         B clinicUrban Before  0.534883721  0.46333333   0.4994869</span></span>
+<span><span class="co">#&gt; 22         B         age  After 50.944755242 50.27553126   7.5662381</span></span>
+<span><span class="co">#&gt; 23         B   biomarker  After -0.020551231  0.01376880   0.7711092</span></span>
+<span><span class="co">#&gt; 24         B    severity  After  0.067691982  0.03424884   0.9905006</span></span>
+<span><span class="co">#&gt; 25         B    distance  After -0.047505427 -0.02328150   0.5725686</span></span>
+<span><span class="co">#&gt; 26         B    prior_tx  After  0.550000000  0.52333333   0.5002898</span></span>
+<span><span class="co">#&gt; 27         B clinicRural  After  0.410000000  0.53666667   0.4994869</span></span>
+<span><span class="co">#&gt; 28         B clinicUrban  After  0.590000000  0.46333333   0.4994869</span></span>
+<span><span class="co">#&gt; 29         C         age Before 49.566286726 50.27553126   7.5662381</span></span>
+<span><span class="co">#&gt; 30         C   biomarker Before  0.111883224  0.01376880   0.7711092</span></span>
+<span><span class="co">#&gt; 31         C    severity Before -0.035302575  0.03424884   0.9905006</span></span>
+<span><span class="co">#&gt; 32         C    distance Before  0.046977440 -0.02328150   0.5725686</span></span>
+<span><span class="co">#&gt; 33         C    prior_tx Before  0.465346535  0.52333333   0.5002898</span></span>
+<span><span class="co">#&gt; 34         C clinicRural Before  0.534653465  0.53666667   0.4994869</span></span>
+<span><span class="co">#&gt; 35         C clinicUrban Before  0.465346535  0.46333333   0.4994869</span></span>
+<span><span class="co">#&gt; 36         C         age  After 49.393186195 50.27553126   7.5662381</span></span>
+<span><span class="co">#&gt; 37         C   biomarker  After  0.119523213  0.01376880   0.7711092</span></span>
+<span><span class="co">#&gt; 38         C    severity  After  0.067927947  0.03424884   0.9905006</span></span>
+<span><span class="co">#&gt; 39         C    distance  After -0.008479691 -0.02328150   0.5725686</span></span>
+<span><span class="co">#&gt; 40         C    prior_tx  After  0.510000000  0.52333333   0.5002898</span></span>
+<span><span class="co">#&gt; 41         C clinicRural  After  0.530000000  0.53666667   0.4994869</span></span>
+<span><span class="co">#&gt; 42         C clinicUrban  After  0.470000000  0.46333333   0.4994869</span></span>
+<span><span class="co">#&gt;             smd     abs_smd</span></span>
+<span><span class="co">#&gt; 1   0.019851810 0.019851810</span></span>
+<span><span class="co">#&gt; 2  -0.078777364 0.078777364</span></span>
+<span><span class="co">#&gt; 3   0.066643433 0.066643433</span></span>
+<span><span class="co">#&gt; 4  -0.102635407 0.102635407</span></span>
+<span><span class="co">#&gt; 5   0.103715704 0.103715704</span></span>
+<span><span class="co">#&gt; 6   0.112622945 0.112622945</span></span>
+<span><span class="co">#&gt; 7  -0.112622945 0.112622945</span></span>
+<span><span class="co">#&gt; 8  -0.050977260 0.050977260</span></span>
+<span><span class="co">#&gt; 9   0.035699659 0.035699659</span></span>
+<span><span class="co">#&gt; 10 -0.017009159 0.017009159</span></span>
+<span><span class="co">#&gt; 11 -0.100578326 0.100578326</span></span>
+<span><span class="co">#&gt; 12  0.119930495 0.119930495</span></span>
+<span><span class="co">#&gt; 13  0.053388118 0.053388118</span></span>
+<span><span class="co">#&gt; 14 -0.053388118 0.053388118</span></span>
+<span><span class="co">#&gt; 15  0.084003374 0.084003374</span></span>
+<span><span class="co">#&gt; 16 -0.045920929 0.045920929</span></span>
+<span><span class="co">#&gt; 17 -0.005100522 0.005100522</span></span>
+<span><span class="co">#&gt; 18 -0.009252783 0.009252783</span></span>
+<span><span class="co">#&gt; 19 -0.000154949 0.000154949</span></span>
+<span><span class="co">#&gt; 20 -0.143247771 0.143247771</span></span>
+<span><span class="co">#&gt; 21  0.143247771 0.143247771</span></span>
+<span><span class="co">#&gt; 22  0.088448709 0.088448709</span></span>
+<span><span class="co">#&gt; 23 -0.044507352 0.044507352</span></span>
+<span><span class="co">#&gt; 24  0.033763881 0.033763881</span></span>
+<span><span class="co">#&gt; 25 -0.042307469 0.042307469</span></span>
+<span><span class="co">#&gt; 26  0.053302442 0.053302442</span></span>
+<span><span class="co">#&gt; 27 -0.253593563 0.253593563</span></span>
+<span><span class="co">#&gt; 28  0.253593563 0.253593563</span></span>
+<span><span class="co">#&gt; 29 -0.093738067 0.093738067</span></span>
+<span><span class="co">#&gt; 30  0.127238040 0.127238040</span></span>
+<span><span class="co">#&gt; 31 -0.070218446 0.070218446</span></span>
+<span><span class="co">#&gt; 32  0.122708320 0.122708320</span></span>
+<span><span class="co">#&gt; 33 -0.115906425 0.115906425</span></span>
+<span><span class="co">#&gt; 34 -0.004030539 0.004030539</span></span>
+<span><span class="co">#&gt; 35  0.004030539 0.004030539</span></span>
+<span><span class="co">#&gt; 36 -0.116616085 0.116616085</span></span>
+<span><span class="co">#&gt; 37  0.137145830 0.137145830</span></span>
+<span><span class="co">#&gt; 38  0.034002110 0.034002110</span></span>
+<span><span class="co">#&gt; 39  0.025851583 0.025851583</span></span>
+<span><span class="co">#&gt; 40 -0.026651221 0.026651221</span></span>
+<span><span class="co">#&gt; 41 -0.013347030 0.013347030</span></span>
+<span><span class="co">#&gt; 42  0.013347030 0.013347030</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">multiplier</span></span>
+<span><span class="co">#&gt;   contrast conditional_sd    distribution</span></span>
+<span><span class="co">#&gt; 1      BvA      0.1681643 exp or multinom</span></span>
+<span><span class="co">#&gt; 2      CvA      0.1790137 exp or multinom</span></span>
+<span><span class="co">#&gt; 3      CvB      0.2026443 exp or multinom</span></span>
+<span><span class="co">#&gt;                                                                                           scope</span></span>
+<span><span class="co">#&gt; 1 Exact conditional variation of frozen contributions; not a validated sampling standard error.</span></span>
+<span><span class="co">#&gt; 2 Exact conditional variation of frozen contributions; not a validated sampling standard error.</span></span>
+<span><span class="co">#&gt; 3 Exact conditional variation of frozen contributions; not a validated sampling standard error.</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">coordinate_summary</span></span>
+<span><span class="co">#&gt;   coordinate        sd zero_variance near_constant</span></span>
+<span><span class="co">#&gt; 1   loggps_B 0.3766828         FALSE         FALSE</span></span>
+<span><span class="co">#&gt; 2   loggps_C 0.4540120         FALSE         FALSE</span></span>
+<span><span class="va">diagnostics</span><span class="op">$</span><span class="va">geometry_summary</span></span>
+<span><span class="co">#&gt;   target duplicate_donor_coordinate_fraction zero_cross_arm_distance_fraction</span></span>
+<span><span class="co">#&gt; 1      A                                   0                                0</span></span>
+<span><span class="co">#&gt; 2      B                                   0                                0</span></span>
+<span><span class="co">#&gt; 3      C                                   0                                0</span></span>
+<span><span class="co">#&gt;   largest_donor_weight_share effective_sample_size_fraction</span></span>
+<span><span class="co">#&gt; 1                 0.03000000                      0.7585335</span></span>
+<span><span class="co">#&gt; 2                 0.03666667                      0.7033008</span></span>
+<span><span class="co">#&gt; 3                 0.03000000                      0.7352220</span></span>
+<span><span class="co">#&gt;   high_duplicate_coordinates high_concentration</span></span>
+<span><span class="co">#&gt; 1                      FALSE              FALSE</span></span>
+<span><span class="co">#&gt; 2                      FALSE              FALSE</span></span>
+<span><span class="co">#&gt; 3                      FALSE              FALSE</span></span></code></pre></div>
+<p>Donor indices refer to the retained data;
+<code>design$row_index</code> maps them back to input rows. An
+observation’s weight in its own treatment arm is one plus its cross-arm
+reuse count divided by the number of donors. The weights for each target
+arm sum to the analysis sample size, including when
+<code>match_ratio &gt; 1</code>. Balance compares the corresponding
+weighted covariate means using fixed pre-match pooled standard
+deviations. It describes the matching design, not outcome-regression
+adjustment or identification. Equal-distance donors follow the
+<code>RANN</code> implementation and input row order.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">balance_max</span>,</span>
+<span>                <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">abs_smd</span>, y <span class="op">=</span> <span class="va">covariate</span>, shape <span class="op">=</span> <span class="va">sample</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Maximum pairwise absolute SMD"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, shape <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="drgpsm-workflow_files/figure-html/retained-balance-1.png" class="r-plt" alt="Maximum pairwise absolute standardized mean differences before matching and under the actual retained donor weights." width="672"></p>
 </div>
 <div class="section level2">
 <h2 id="inspect-gps-overlap">Inspect GPS Overlap<a class="anchor" aria-label="anchor" href="#inspect-gps-overlap"></a>
@@ -211,9 +604,10 @@ quick to run.</p>
 <p><code><a href="../reference/gps_pre_process.html">gps_pre_process()</a></code> can fit a full-sample diagnostic GPS
 model and add <code>gps_</code> and <code>loggps_</code> columns. These
 diagnostic scores are useful for visualizing overlap;
-<code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> itself uses cross-fitted GPS values
-internally.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> uses cross-fitted GPS values internally. To
+inspect the actual fitted coordinates, use
+<code>diagnostics$overlap_coordinates</code> above.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gps_dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gps_pre_process.html">gps_pre_process</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -223,7 +617,7 @@ internally.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/gps_histogram.html">gps_histogram</a></span><span class="op">(</span><span class="va">gps_dat</span>, bins <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></code></pre></div>
-<p><img src="drgpsm-workflow_files/figure-html/gps-diagnostic-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="drgpsm-workflow_files/figure-html/gps-diagnostic-1.png" class="r-plt" alt="Overlaid generalized propensity score histograms for treatment groups A, B, and C." width="672"></p>
 </div>
 <div class="section level2">
 <h2 id="check-covariate-balance">Check Covariate Balance<a class="anchor" aria-label="anchor" href="#check-covariate-balance"></a>
@@ -233,8 +627,10 @@ balance before and after nearest-neighbor matching. The plot reports
 absolute standardized mean differences; smaller values indicate better
 balance. The example standardizes covariates before matching so that
 variables on different scales contribute comparably to the matching
-distance.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+distance. This helper constructs separate pair-specific matches. Use
+<code>matching_diagnostics(fit)$balance_pairwise</code> for balance in
+the actual retained multi-treatment design.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/balance_check_plot.html">balance_check_plot</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -244,10 +640,10 @@ distance.</p>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  style <span class="op">=</span> <span class="st">"love"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="drgpsm-workflow_files/figure-html/balance-check-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="drgpsm-workflow_files/figure-html/balance-check-1.png" class="r-plt" alt="Love plot comparing absolute standardized mean differences before and after covariate matching." width="672"></p>
 <p>The same function can also use existing <code>loggps_*</code>
 columns. For example, after creating <code>gps_dat</code> above:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/balance_check_plot.html">balance_check_plot</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">gps_dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -270,8 +666,18 @@ estimation;</li>
 adjustment;</li>
 <li>
 <code>treatment_ref</code> set explicitly when a natural control
-group exists.</li>
+group exists;</li>
+<li>
+<code>boot_weight = "exp"</code> for the empirically evaluated
+multiplier procedure.</li>
 </ul>
+<p><code>outcome_model</code> is required. <code>"intercept"</code> uses
+training-arm means separately within folds; this adjustment need not
+cancel across folds. <code>"unadjusted"</code> sets augmentation to
+zero. The deprecated <code>"none"</code> alias selects
+<code>"intercept"</code> with a warning. Five folds, exponential weights
+and point-only inference are the defaults. Multinomial weights remain
+experimental.</p>
 <p>Then compare sensitivity to more flexible nuisance models such as
 <code>gbm</code>, <code>rf</code>, or <code>gam</code> when the sample
 size is large enough to support them.</p>
@@ -282,14 +688,14 @@ size is large enough to support them.</p>
 <p>The baseline <code>logit + lm</code> workflow does not require the
 optional modeling stack. Install only the packages needed by the
 selected model or tuning path:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"gbm"</span>, <span class="st">"mgcv"</span>, <span class="st">"VGAM"</span>, <span class="st">"randomForest"</span>, <span class="st">"glmnet"</span>,</span>
 <span>  <span class="st">"caret"</span>, <span class="st">"ModelMetrics"</span>, <span class="st">"pROC"</span>, <span class="st">"foreach"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code>xgboost</code> and <code>ranger</code> provide additional GPS
 and outcome-model backends:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"xgboost"</span>, <span class="st">"ranger"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>These two backends are experimental and remain under active testing.
 For now, use them as sensitivity analyses and report their package
@@ -344,6 +750,41 @@ call.</td>
 <p>These checks concern whether the software can fit the requested
 analysis. They do not replace overlap, balance, or model-adequacy
 diagnostics.</p>
+</div>
+<div class="section level2">
+<h2 id="reading-design-diagnostics">Reading Design Diagnostics<a class="anchor" aria-label="anchor" href="#reading-design-diagnostics"></a>
+</h2>
+<p>Pairwise balance compares donor-weighted arms with a fixed,
+pair-specific pre-match pooled within-arm SD.
+<code>target_balance</code> separately compares every arm with the
+unweighted pooled-target mean, using the unweighted pooled-target sample
+SD for all arms and both before/after stages. Weights summing to the
+target sample size do not establish representativeness. Zero
+denominators give zero SMD for zero differences and infinite SMD
+otherwise.</p>
+<p><code>multiplier$conditional_sd</code> is exactly
+<code>sqrt(sum((g - mean(g))^2)) / n</code> for each stored contrast
+contribution vector, for both exponential and multinomial centered
+weights. This is conditional variation of frozen contributions, not a
+validated sampling standard error. It is available even when no
+intervals are requested.</p>
+<p>Zero-variance GPS coordinates contribute zero distance; nonzero
+scaling and RANN’s existing tie selection are unchanged. Nearconstant
+coordinates are flagged when their positive SD is at most
+<code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>. Additional
+operational flags identify duplicate donor-coordinate fractions of at
+least 25%, a largest donor weight share of at least 50% with at least 10
+donors, or ESS/donor count at most 10%. These thresholds are prompts for
+inspection, not statistical acceptance rules. Duplicate-coordinate and
+zero-distance summaries do not count every possible equal-distance tie.
+Exact ties can change selected donors and point estimates under
+input-row permutations; inspect this sensitivity with scores,
+predictions and folds held fixed. Absence of warnings does not establish
+stability or overlap.</p>
+<p><code>hist = TRUE</code> and <code><a href="../reference/balance_check_plot.html">balance_check_plot()</a></code> are
+legacy, separately reconstructed diagnostics. They do not retrieve the
+fitted donor graph. Use <code>matching_design(fit)</code> and
+<code>matching_diagnostics(fit)</code> for that graph.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

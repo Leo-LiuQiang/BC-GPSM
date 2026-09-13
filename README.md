@@ -3,11 +3,16 @@
 
 **BC-GPSM** implements bias-corrected generalized propensity score
 matching for observational studies with binary or multi-valued
-treatments, with optional doubly robust outcome adjustment.
+treatments, with cross-fitted outcome adjustment. The main estimator
+returns a standard fitted object with methods for printing, summarizing,
+extracting, tabulating, and plotting pairwise treatment contrasts.
 
-The package is intended for causal-inference workflows where users have
-a treatment variable, a set of baseline covariates, and an outcome, and
-want pairwise treatment contrasts with bootstrap confidence intervals.
+The package is a research framework for pooled matching. Point estimates are
+returned by default; experimental nominal pointwise multiplier intervals require
+explicit opt-in. General bootstrap validity for the pooled estimator remains
+unestablished. Causal coverage requires both an appropriate sampling-distribution
+approximation and negligible remaining bias. Clustered and simultaneous inference
+are unsupported.
 
 ## Installation
 
@@ -82,22 +87,101 @@ fit <- dr_gpsm(
   outcome = 8,
   gps_model = "logit",
   outcome_model = "lm",
-  folds = 2,
-  nboot = 50
+  folds = 5,
+  inference = "none"
 )
 
 fit
 summary(fit)
+coef(fit)
+# confint(fit) requires an explicit experimental-inference fit.
+nobs(fit)
+as.data.frame(fit)
 plot(fit)
 ```
+
+The fitted-object output and all supported methods are demonstrated with
+evaluated results in the [fitted-object
+workflow](https://leo-liuqiang.github.io/BC-GPSM/articles/drgpsm-workflow.html).
 
 For a first real analysis, start with `gps_model = "logit"` and
 `outcome_model = "lm"`, then compare with optional flexible nuisance
 models such as `gbm`, `gam`, or `rf` if the sample size supports them.
-XGBoost and ranger remain experimental. Use a larger `nboot` such as
-`500` or more for final reporting.
+XGBoost and ranger remain experimental. The point-only example above does not request inference. The manuscript’s primary application settings
+use five folds and 4,000 exponential draws; 2,000–4,000 draws reduce
+Monte Carlo error in final interval endpoints, while the inferential
+qualification above still applies.
+
+## Experimental Inference and Reproducible Randomness
+
+Point estimates are the default. `confint()` never computes intervals implicitly.
+To study the stored-contribution multiplier procedure, explicitly opt in:
+
+```r
+experimental_fit <- dr_gpsm(
+  dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
+  outcome_model = "lm", folds = 5,
+  inference = "experimental_multiplier", nboot = 50,
+  boot_weight = "exp", bootstrap_seed = 12345
+)
+confint(experimental_fit)
+```
+
+This call warns that general bootstrap validity for pooled matching remains
+unestablished. The small draw count illustrates the interface. More draws reduce
+Monte Carlo error in conditional quantiles; they do not validate inference.
+Print, summary and plot methods label requested intervals as experimental.
+
+`fold_seed`, `gps_seed`, `outcome_seed` and `bootstrap_seed` control separate
+stages, and fitting restores the caller's RNG state even after an error.
+Use `fold_id` to supply consecutive integer labels for all original input rows;
+complete-case filtering subsets these labels. Every retained evaluation fold
+must be nonempty and every training split must contain all treatments. A held-out
+fold need not contain all treatments. Explicit `folds` must agree with the labels.
+`bootstrap_seed = NULL` deliberately continues the post-learner RNG stream for
+legacy reproduction and makes draws sensitive to learner RNG consumption.
+
+Binary numeric outcomes use 0/1. Recognized factor event labels are `1`, `yes`,
+`true`, `case`, `event` or `one`, with corresponding negative labels `0`, `no`,
+`false`, `control`, `non-event`, `nonevent` or `zero`, ignoring case. Factor order
+does not change the event; the same numeric mapping is used before both nuisance
+fitting and matching. Other factor labels require explicit numeric 0/1 encoding.
+
+## Inspect the Fitted Design
+
+The design accessors in the revised development source retain the actual
+out-of-fold predictions and donor graph. They compute diagnostics
+without refitting or making a new set of matches:
+
+``` r
+design <- matching_design(fit)
+head(design$row_index)       # original input rows retained after filtering
+head(design$fold_id)         # evaluation folds
+head(design$matches$B)       # donor indices in the retained data
+diagnostics <- matching_diagnostics(fit)
+diagnostics$balance_max
+diagnostics$probability_summary
+diagnostics$match_distance_summary
+diagnostics$reuse_summary
+diagnostics$target_balance
+diagnostics$multiplier
+diagnostics$coordinate_summary
+diagnostics$geometry_summary
+```
+
+The fitted object stores the retained treatment, covariates, outcome,
+nuisance predictions, distances, reuse weights, and observation-level
+contributions. Saving the object also saves those analysis variables.
+Balance uses the actual donor weights, including each target-arm
+observation once for any donor count. Practical overlap and balance do
+not establish causal identification or interval validity. Equal-distance
+donors follow `RANN` and the input row order.
 
 ## GPS Overlap Diagnostic
+
+The following helper fits a separate full-sample score model. Use
+`matching_diagnostics(fit)$overlap_coordinates` to inspect the score
+coordinates that actually entered a cross-fitted estimate.
 
 ``` r
 gps_dat <- gps_pre_process(
@@ -122,6 +206,7 @@ dr_gpsm(
   outcome = 8,
   gps_model = "logit",
   outcome_model = "lm",
+  boot_weight = "exp",
   hist = TRUE,
   hist_path = tempfile(fileext = ".pdf"),
   nboot = 20
@@ -134,7 +219,10 @@ Use `balance_check_plot()` to compare pairwise covariate balance before
 and after nearest-neighbor matching. The function reports absolute
 standardized mean differences and returns a `ggplot2` object. The
 example standardizes covariates before matching so that variables on
-different scales contribute comparably to the matching distance.
+different scales contribute comparably to the matching distance. This
+helper constructs pair-specific matches; it does not summarize the
+stored multi-treatment design from `fit`. For that purpose, use
+`matching_diagnostics(fit)$balance_pairwise` or `$balance_max`.
 
 ``` r
 balance_check_plot(
@@ -154,9 +242,10 @@ balance_check_plot(
 |----|----|
 | `treatment_ref` | Reference treatment for contrast labels and GPS log-ratios. If omitted, the default is the last treatment level. Set it explicitly when a particular control group should be the reference. |
 | `gps_model` | Use `"logit"` as the transparent baseline. `"gbm"` and `"gam"` are optional flexible learners; `"xgboost"` and `"ranger"` are optional experimental backends. |
-| `outcome_model` | Use `"none"` for matching-only estimation and `"lm"` for the baseline outcome adjustment. `"rf"`, `"gbm"`, and `"gam"` are optional flexible learners; `"xgboost"` and `"ranger"` are experimental. |
+| `outcome_model` | Use `"lm"` for baseline covariate adjustment. `"intercept"` uses fold-specific training-arm means; `"unadjusted"` sets augmentation to zero. Deprecated `"none"` aliases `"intercept"` with a warning. `"rf"`, `"gbm"`, and `"gam"` are optional flexible learners; `"xgboost"` and `"ranger"` are experimental. |
 | `folds` | Number of cross-fitting folds. Smaller values are faster; larger values may stabilize nuisance estimation in larger datasets. |
 | `nboot` | Number of bootstrap replications for confidence intervals. Small values are useful for examples only. |
+| `boot_weight` | `"exp"` is the default; `"multinom"` remains experimental. Intervals require `inference = "experimental_multiplier"`. |
 | `match_on` | `"gps"` matches on the GPS log-ratio index. `"covariates"` matches directly on the supplied covariates. |
 
 ## Interpreting Output
@@ -165,10 +254,10 @@ balance_check_plot(
 provide the most common views:
 
 ``` r
-print(fit)       # concise estimates and 95% intervals
+print(fit)       # point estimates; experimental limits only after opt-in
 summary(fit)     # sample, model, matching, and bootstrap settings
 coef(fit)        # named pairwise estimates
-confint(fit)     # 95% confidence limits
+# confint(fit) errors unless experimental intervals were requested.
 nobs(fit)        # observations retained after design complete-case filtering
 as.data.frame(fit)
 plot(fit)        # treatment-contrast forest plot
@@ -189,7 +278,12 @@ under treatment `A`.
 | Function | Purpose |
 |----|----|
 | `dr_gpsm()` | Main estimator for cross-fitted GPS matching with optional outcome adjustment. |
-| `print()`, `summary()`, `plot()` | Standard methods for a fitted `bcgpsm` object. |
+| `print()`, `summary()` | Concise and detailed reporting for a fitted `bcgpsm` object. |
+| `coef()`, `confint()`, `nobs()` | Standard numerical extractors for estimates, intervals, and sample size. |
+| `as.data.frame()` | One-row-per-contrast table for downstream reporting. |
+| `plot()` | Treatment-contrast plot; experimental limits appear only after opt-in. |
+| `matching_design()` | Actual analysis rows, folds, OOF predictions, donor graph, distances, weights, and contributions. |
+| `matching_diagnostics()` | Overlap, balance, distance, and reuse summaries from the retained fit. |
 | `gps_pre_process()` | Builds treatment factors, GPS columns, and log-GPS columns. |
 | `gps_matching()` | Lower-level matching engine used by `dr_gpsm()`. |
 | `build_contrast()` | Creates all pairwise treatment-contrast matrices. |
@@ -205,12 +299,15 @@ The workflow has four main steps:
 2.  Convert the GPS to log-ratio matching features relative to a
     reference treatment.
 3.  Match observations across treatment groups.
-4.  Estimate pairwise treatment effects, optionally using
-    outcome-regression predictions for doubly robust adjustment.
+4.  Estimate pairwise treatment effects using outcome predictions and
+    donor residuals, then perturb the stored contributions with
+    multiplier weights.
 
-The manuscript contains the full theoretical framework and assumptions.
-The README focuses on the package workflow and the function arguments
-most users need first.
+The companion paper’s blockwise reference construction differs from the
+implemented pooled out-of-fold estimator. Its theorem does not transfer
+merely through the exact donor-reallocation identity. The manuscript
+distinguishes algebraic identities, assumptions, empirical evidence, and
+unresolved inference.
 
 ## Troubleshooting
 
@@ -221,7 +318,7 @@ Common input errors are reported before model fitting:
 | Missing values in `outcome` | Remove or impute missing outcomes before fitting. Missing-outcome models are not currently implemented. |
 | Too few observations for `folds` | Reduce `folds`, combine or remove a rare treatment arm, or use more data. |
 | Too few donors for `match_ratio` | Reduce `match_ratio` or increase the size of the affected treatment arm. |
-| A nonnumeric outcome with `outcome_model = "lm"` | Encode a binary outcome as numeric 0/1, or choose a model that supports factor outcomes. |
+| An unrecognized factor outcome | Encode the intended event explicitly as numeric 0/1. Recognized binary labels use the same mapping for every outcome model. |
 | An optional package is required | Install the package named in the error, then rerun the same call. |
 
 Additional diagnostic guidance:
@@ -238,3 +335,34 @@ Additional diagnostic guidance:
   models.
 - If a treatment should be the control group in labels such as `BvA`,
   set `treatment_ref` explicitly.
+
+## Reading Design Diagnostics
+
+Pairwise balance compares donor-weighted arms with a fixed, pair-specific
+pre-match pooled within-arm SD. `target_balance` separately compares every arm
+with the unweighted pooled-target mean, using the unweighted pooled-target sample
+SD for all arms and both before/after stages. Weights summing to the target sample
+size do not establish representativeness. Zero denominators give zero SMD for
+zero differences and infinite SMD otherwise.
+
+`multiplier$conditional_sd` is exactly `sqrt(sum((g - mean(g))^2)) / n` for each
+stored contrast contribution vector, for both exponential and multinomial
+centered weights. This is conditional variation of frozen contributions, not a
+validated sampling standard error. It is available even when no intervals are
+requested.
+
+Zero-variance GPS coordinates contribute zero distance; nonzero scaling and
+RANN's existing tie selection are unchanged. Nearconstant coordinates are flagged
+when their positive SD is at most `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`.
+Additional operational flags identify duplicate donor-coordinate fractions of
+at least 25%, a largest donor weight share of at least 50% with at least 10 donors,
+or ESS/donor count at most 10%. These thresholds are prompts for inspection,
+not statistical acceptance rules. Duplicate-coordinate and zero-distance
+summaries do not count every possible equal-distance tie. Exact ties can change
+selected donors and point estimates under input-row permutations; inspect this
+sensitivity with scores, predictions and folds held fixed. Absence of warnings
+does not establish stability or overlap.
+
+`hist = TRUE` and `balance_check_plot()` are legacy, separately reconstructed
+diagnostics. They do not retrieve the fitted donor graph. Use
+`matching_design(fit)` and `matching_diagnostics(fit)` for that graph.

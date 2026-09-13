@@ -1,6 +1,6 @@
 Package: BC.GPSM
 Title: Bias Corrected Generalized Propensity Score Matching
-Version: 0.1.0.9000
+Version: 0.1.0.9001
 Authors@R: c(
   person(given  = "Qiang",
          family = "Liu",
@@ -19,7 +19,9 @@ Author: Qiang Liu [aut, cre],
     Mingrui Zhang [aut],
     Yuan Liu [aut]
 Maintainer: Qiang Liu <leo.liu3@emory.edu>
-Description: Implements bias-corrected generalized propensity score matching
+Description: Research framework for pooled matching with cross-fitted nuisance predictions and
+    experimental multiplier inference available only by explicit opt-in.
+    Implements bias-corrected generalized propensity score matching
     for estimating average treatment effects in observational studies with two
     or more treatment groups. The package estimates generalized propensity
     scores, matches across all treatment levels, optionally applies

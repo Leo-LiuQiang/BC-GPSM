@@ -1,5 +1,46 @@
-# BC.GPSM (development version)
+# BC.GPSM 0.1.0.9001
 
+Research revision: pooled matching with point estimation by default and
+experimental multiplier inference available only by explicit opt-in.
+
+* Require an explicit outcome model. `intercept` names the previous training-arm
+  mean adjustment; `unadjusted` sets augmentation to zero. `none` remains a
+  deprecated alias for `intercept`, with a warning.
+* Default to five folds and exponential weights. Point-only inference is now
+  the default: the three list names remain, with NULL interval bounds.
+  `inference = "experimental_multiplier"` is an explicit experimental opt-in.
+  Printing, summaries, plots and confidence-limit extraction distinguish these
+  states without computing intervals implicitly.
+* Add original-row `fold_id` and independent `bootstrap_seed`; restore caller
+  RNG state. Explicit `bootstrap_seed = NULL` retains post-learner continuation
+  for reproducing legacy records. Apply one binary event mapping before both
+  nuisance fitting and matching.
+* Add pooled-target balance and exact conditional multiplier SD, with explicit
+  denominator and interpretation. Warn about zero/nearconstant coordinates,
+  duplicate coordinates and severe concentration; existing RANN ties and all
+  nonzero coordinate scaling remain unchanged. Label legacy diagnostics.
+* Test own-arm retention for multiple donors and ties, recipient/reallocation
+  identities, original-row folds, RNG isolation, serialization, binary coding,
+  point-only methods and independent diagnostic formulas.
+
+# BC.GPSM 0.1.0.9000
+
+Historical development behavior below is superseded where noted in 0.1.0.9001.
+
+* Corrected the Cholesky orientation for Mahalanobis matching in both exported
+  matching paths. Independent distance and donor tests cover the correction;
+  GPS matching behavior is unchanged.
+* Fixed default logit preprocessing for binary treatments and either reference.
+* Fixed multiclass logit predictions for a single evaluation observation in
+  `pmatch_fit_ps_fold()`; binary and ordinary multi-row predictions are unchanged.
+* Added `matching_design()` and `matching_diagnostics()` to expose actual folds,
+  predictions, donors, distances, reuse weights, and contribution vectors.
+  Fitted objects now retain the analysis variables as well as the design.
+  Multi-donor diagnostic weights include self contribution once.
+* Documented intercept-only `outcome_model = "none"`, experimental multinomial
+  weights, equal-distance donor behavior, and unresolved general validity of
+  the pooled estimator's nominal pointwise intervals. Fit displays expose that
+  inference scope. Numerical defaults are unchanged.
 * `dr_gpsm()` now returns a backward-compatible fitted object of class
   `bcgpsm`. The original `estimate`, `ci_lower`, and `ci_upper` list components
   are unchanged.
@@ -7,12 +48,11 @@
   `nobs()`, and `as.data.frame()` methods for fitted objects.
 * Fitted objects now retain compact analysis metadata, including the effective
   sample size, treatment-arm counts, variable names, nuisance-model choices,
-  matching settings, bootstrap settings, and random seeds. The fitted object
-  does not retain a copy of the analysis data.
+  matching settings, bootstrap settings, and random seeds.
 
 # BC.GPSM 0.1.0
 
-## Initial CRAN release
+## Initial development version
 
 * Implements bias-corrected generalized propensity score matching for binary
   and multi-valued treatments.

@@ -1,45 +1,35 @@
-.new_bcgpsm <- function(estimate, ci_lower, ci_upper, metadata) {
-  vectors <- list(
-    estimate = estimate,
-    ci_lower = ci_lower,
-    ci_upper = ci_upper
-  )
-  lengths_ok <- length(unique(lengths(vectors))) == 1L
-  names_ok <- length(estimate) > 0L &&
-    !is.null(names(estimate)) &&
-    identical(names(estimate), names(ci_lower)) &&
-    identical(names(estimate), names(ci_upper))
+.bcgpsm_inference_scope <- function(mode = "experimental_multiplier") {
+  if (identical(mode, "none")) return("Point estimates only; experimental multiplier inference was not requested.")
+  "Experimental nominal pointwise intervals: general bootstrap validity for pooled matching remains unestablished."
+}
 
-  if (!lengths_ok || !names_ok) {
-    stop("Internal error: BC.GPSM result vectors are not aligned.", call. = FALSE)
-  }
-  if (!is.list(metadata)) {
-    stop("Internal error: BC.GPSM result metadata must be a list.", call. = FALSE)
-  }
+.bcgpsm_object_scope <- function(x) {
+  if (is.null(x$ci_lower)) .bcgpsm_inference_scope("none") else .bcgpsm_inference_scope()
+}
 
-  structure(vectors, class = c("bcgpsm", "list"), metadata = metadata)
+.new_bcgpsm <- function(estimate, ci_lower, ci_upper, metadata, design = NULL) {
+  if (!is.list(metadata)) stop("Internal error: BC.GPSM result metadata must be a list.", call. = FALSE)
+  out <- structure(list(estimate = estimate, ci_lower = ci_lower, ci_upper = ci_upper),
+                   class = c("bcgpsm", "list"), metadata = metadata, design = design)
+  .validate_bcgpsm(out)
+  out
 }
 
 .validate_bcgpsm <- function(x) {
   required <- c("estimate", "ci_lower", "ci_upper")
-  if (!inherits(x, "bcgpsm") || !is.list(x) ||
-      !identical(names(x), required)) {
+  if (!inherits(x, "bcgpsm") || !is.list(x) || !identical(names(x), required)) {
     stop("`x` is not a valid `bcgpsm` fitted object.", call. = FALSE)
   }
-
-  aligned <- length(unique(lengths(x))) == 1L &&
-    length(x$estimate) > 0L &&
-    !is.null(names(x$estimate)) &&
-    identical(names(x$estimate), names(x$ci_lower)) &&
-    identical(names(x$estimate), names(x$ci_upper))
-  finite <- all(is.finite(x$estimate)) &&
-    all(is.finite(x$ci_lower)) &&
-    all(is.finite(x$ci_upper))
-  ordered <- all(x$ci_lower <= x$ci_upper)
-
+  point_only <- is.null(x$ci_lower) && is.null(x$ci_upper)
+  aligned <- is.numeric(x$estimate) && length(x$estimate) > 0L && !is.null(names(x$estimate)) &&
+    (point_only || (length(unique(lengths(x))) == 1L &&
+      identical(names(x$estimate), names(x$ci_lower)) &&
+      identical(names(x$estimate), names(x$ci_upper))))
+  finite <- aligned && (point_only || (is.numeric(x$ci_lower) && is.numeric(x$ci_upper))) &&
+    all(is.finite(x$estimate)) && all(is.finite(x$ci_lower)) && all(is.finite(x$ci_upper))
+  ordered <- finite && all(x$ci_lower <= x$ci_upper)
   if (!aligned || !finite || !ordered) {
-    stop("The `bcgpsm` fitted object contains invalid or misaligned results.",
-         call. = FALSE)
+    stop("The `bcgpsm` fitted object contains invalid or misaligned results.", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -102,12 +92,19 @@
 #'
 #' @return
 #' `coef()` returns the named pairwise treatment-effect estimates.
-#' `confint()` returns a two-column matrix of confidence limits.
+#' `confint()` returns stored experimental limits, and errors for point-only
+#' objects; it never computes intervals implicitly. Point-only data frames
+#' contain only contrast and estimate columns, and plots contain only points.
 #' `nobs()` returns the number of observations retained for analysis.
 #' `as.data.frame()` returns one row per contrast.
 #' `summary()` returns an object of class `summary.bcgpsm`.
 #' `plot()` returns a `ggplot2` object.
 #' The print methods return their input invisibly.
+#' Legacy saved objects with intervals remain readable and are labeled
+#' experimental. Methods do not repeat the fit-time opt-in warning.
+#' Intervals are nominal and pointwise; see [dr_gpsm()] for the unresolved
+#' pooled-estimator inference conditions. [matching_design()] and
+#' [matching_diagnostics()] expose the fitted design and its diagnostics.
 #'
 #' @examples
 #' set.seed(1)
@@ -122,12 +119,12 @@
 #'
 #' fit <- dr_gpsm(
 #'   data = dat, treatment = 1, treatment_ref = "A",
-#'   covariate = 2:3, outcome = 4, folds = 2, nboot = 10
+#'   covariate = 2:3, outcome = 4, outcome_model = 'lm'
 #' )
 #' fit
 #' summary(fit)
 #' coef(fit)
-#' confint(fit)
+#' # confint(fit) errors because no experimental intervals were requested.
 #' plot(fit)
 #'
 #' @importFrom stats coef confint nobs
@@ -157,8 +154,9 @@ print.bcgpsm <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
     cat("GPS reference: ", metadata$treatment_ref, "\n", sep = "")
   }
 
-  cat("\nPairwise treatment contrasts (95% intervals):\n")
+  cat("\nPairwise treatment contrasts", if (is.null(x$ci_lower)) " (point estimates only)" else " (experimental pointwise 95% intervals)", ":\n", sep = "")
   print(results, digits = digits, row.names = FALSE)
+  cat("\n", .bcgpsm_object_scope(x), "\n", sep = "")
   invisible(x)
 }
 
@@ -178,7 +176,8 @@ summary.bcgpsm <- function(object, ...) {
       treatment_ref = metadata$treatment_ref,
       variables = metadata$variables,
       settings = metadata$settings,
-      confidence_level = metadata$confidence_level
+      confidence_level = metadata$confidence_level,
+      inference = .bcgpsm_object_scope(object)
     ),
     class = "summary.bcgpsm"
   )
@@ -220,12 +219,15 @@ print.summary.bcgpsm <- function(x, digits = max(3L, getOption("digits") - 3L), 
     cat("  Cross-fitting folds: ", x$settings$folds, "\n", sep = "")
     cat("  Matching: ", x$settings$match_on, ", ratio = ",
         x$settings$match_ratio, "\n", sep = "")
-    cat("  Multiplier bootstrap: ", x$settings$nboot, " ",
-        x$settings$boot_weight, " draws\n", sep = "")
+    if (!is.null(x$confidence_level)) {
+      cat("  Experimental multiplier bootstrap: ", x$settings$nboot, " ",
+          x$settings$boot_weight, " draws\n", sep = "")
+    } else cat("  Inference: none (point estimates only)\n")
   }
 
   cat("\nPairwise treatment contrasts:\n")
   print(x$coefficients, digits = digits, row.names = FALSE)
+  cat("\n", x$inference, "\n", sep = "")
   invisible(x)
 }
 
@@ -240,6 +242,9 @@ coef.bcgpsm <- function(object, ...) {
 #' @export
 confint.bcgpsm <- function(object, parm, level = 0.95, ...) {
   .validate_bcgpsm(object)
+  if (is.null(object$ci_lower)) {
+    stop("No intervals were requested. Refit with `inference = 'experimental_multiplier'` to opt into experimental intervals; confint() does not compute them implicitly.", call. = FALSE)
+  }
   if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
       !is.finite(level) || abs(level - 0.95) > sqrt(.Machine$double.eps)) {
     stop(
@@ -276,10 +281,12 @@ as.data.frame.bcgpsm <- function(x, row.names = NULL, optional = FALSE, ...) {
   out <- data.frame(
     contrast = names(x$estimate),
     estimate = unname(x$estimate),
-    ci_lower = unname(x$ci_lower),
-    ci_upper = unname(x$ci_upper),
     stringsAsFactors = FALSE
   )
+  if (!is.null(x$ci_lower)) {
+    out$ci_lower <- unname(x$ci_lower)
+    out$ci_upper <- unname(x$ci_upper)
+  }
   if (!is.null(row.names)) row.names(out) <- row.names
   out
 }
@@ -304,19 +311,20 @@ plot.bcgpsm <- function(x, ..., xlab = "Estimated pairwise treatment effect",
       linetype = "dashed"
     )
   }
-  p +
+  if (!is.null(x$ci_lower)) p <- p +
     ggplot2::geom_segment(
       ggplot2::aes(
         x = .data$ci_lower, xend = .data$ci_upper,
         yend = .data$contrast
       ),
       linewidth = 0.7, colour = "#0072B2"
-    ) +
-    ggplot2::geom_point(
+    )
+  p + ggplot2::geom_point(
       ggplot2::aes(x = .data$estimate),
       size = 2.2, colour = "#0072B2"
     ) +
-    ggplot2::labs(x = xlab, y = NULL, title = main) +
+    ggplot2::labs(x = xlab, y = NULL, title = main,
+                  caption = .bcgpsm_object_scope(x)) +
     ggplot2::theme_minimal(base_size = 11) +
     ggplot2::theme(
       panel.grid.major.y = ggplot2::element_blank(),

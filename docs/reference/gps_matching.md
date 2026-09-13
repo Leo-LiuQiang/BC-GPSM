@@ -1,7 +1,15 @@
 # GPS- or Covariate-matching ATE estimator (numeric-column interface)
 
-For cross-fitted inference, use dr_gpsm(); gps_matching()'s bootstrap is
-intended for standalone (non-cross-fitted) usage.
+For cross-fitted estimation, use
+[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md).
+This lower-level function does not construct out-of-fold predictions.
+Its stored-contribution bootstrap supplies nominal pointwise intervals;
+see
+[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+for inference scope. Equal-distance donors follow
+[`RANN::nn2()`](https://jefferislab.github.io/RANN/reference/nn2.html)
+and the supplied row order; exact ties need not be invariant to row
+permutation.
 
 ## Usage
 
@@ -21,7 +29,9 @@ gps_matching(
   match_ratio = 1L,
   return_tau = FALSE,
   do_boot = FALSE,
-  boot_weight = c("multinom", "exp")
+  boot_weight = c("exp", "multinom"),
+  return_design = FALSE,
+  bootstrap_seed = 12345
 )
 ```
 
@@ -79,21 +89,38 @@ gps_matching(
 
 - return_tau:
 
-  Logical; if TRUE, also return tau (and tau_centered)
+  Logical; if TRUE, also return contrast contributions `tau` and
+  treatment contributions `psi`.
 
 - do_boot:
 
-  Logical; if TRUE, compute bootstrap CI within this fold; if FALSE,
-  skip (ci\_\* = NA)
+  Logical; FALSE by default. TRUE explicitly requests experimental
+  nominal pointwise multiplier intervals and emits an inference warning.
+  No nuisance model or donor graph is refitted; FALSE leaves ci\_\* as
+  NA.
 
 - boot_weight:
 
-  Bootstrap reweighting scheme: 'multinom' or 'exp' (only used when
-  `do_boot=TRUE`).
+  Multiplier scheme: 'exp' (default) or 'multinom'.
+
+- return_design:
+
+  Logical; retain the actual matching coordinates, donor indices,
+  distances, cross-arm reuse counts, and donor weights.
+
+- bootstrap_seed:
+
+  Nonnegative integer seed (default 12345); NULL continues the caller's
+  stream. Caller RNG state is restored on return or error.
 
 ## Value
 
-list(estimate, ci_lower, ci_upper, tau?, tau_centered?)
+A list with `estimate`, `ci_lower`, and `ci_upper`; optionally `tau` and
+`psi` when `return_tau = TRUE`, and `design` when
+`return_design = TRUE`. The design stores actual coordinates, donor
+indices, distances, cross-arm reuse counts, and donor weights. Each
+target-arm observation contributes itself once, plus cross-arm reuse
+divided by M.
 
 ## Examples
 

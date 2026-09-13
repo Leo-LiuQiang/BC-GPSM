@@ -1,6 +1,9 @@
 .Rproj.user
 .Rhistory
 .Rdata
+.RData
+*.Rcheck/
+BC.GPSM_*.tar.gz
 README.html
 .httr-oauth
 .DS_Store

@@ -19,7 +19,9 @@ gps_matching(
   match_ratio = 1L,
   return_tau = FALSE,
   do_boot = FALSE,
-  boot_weight = c("multinom", "exp")
+  boot_weight = c("exp", "multinom"),
+  return_design = FALSE,
+  bootstrap_seed = 12345
 )
 }
 \arguments{
@@ -47,17 +49,34 @@ gps_matching(
 
 \item{match_ratio}{Integer >= 1; number of matches per unit per target group}
 
-\item{return_tau}{Logical; if TRUE, also return tau (and tau_centered)}
+\item{return_tau}{Logical; if TRUE, also return contrast contributions \code{tau}
+and treatment contributions \code{psi}.}
 
-\item{do_boot}{Logical; if TRUE, compute bootstrap CI within this fold; if FALSE, skip (ci_* = NA)}
+\item{do_boot}{Logical; FALSE by default. TRUE explicitly requests experimental
+nominal pointwise multiplier intervals and emits an inference warning.
+No nuisance model or donor graph is refitted; FALSE leaves ci_* as NA.}
 
-\item{boot_weight}{Bootstrap reweighting scheme: 'multinom' or 'exp' (only used when \code{do_boot=TRUE}).}
+\item{boot_weight}{Multiplier scheme: 'exp' (default) or 'multinom'.}
+
+\item{return_design}{Logical; retain the actual matching coordinates, donor
+indices, distances, cross-arm reuse counts, and donor weights.}
+
+\item{bootstrap_seed}{Nonnegative integer seed (default 12345); NULL continues
+the caller's stream. Caller RNG state is restored on return or error.}
 }
 \value{
-list(estimate, ci_lower, ci_upper, tau?, tau_centered?)
+A list with \code{estimate}, \code{ci_lower}, and \code{ci_upper}; optionally
+\code{tau} and \code{psi} when \code{return_tau = TRUE}, and \code{design} when
+\code{return_design = TRUE}. The design stores actual coordinates, donor indices,
+distances, cross-arm reuse counts, and donor weights. Each target-arm
+observation contributes itself once, plus cross-arm reuse divided by M.
 }
 \description{
-For cross-fitted inference, use dr_gpsm(); gps_matching()'s bootstrap is intended for standalone (non-cross-fitted) usage.
+For cross-fitted estimation, use \code{\link[=dr_gpsm]{dr_gpsm()}}. This lower-level function does
+not construct out-of-fold predictions. Its stored-contribution bootstrap
+supplies nominal pointwise intervals; see \code{\link[=dr_gpsm]{dr_gpsm()}} for inference scope.
+Equal-distance donors follow \code{RANN::nn2()} and the supplied row order;
+exact ties need not be invariant to row permutation.
 }
 \examples{
 set.seed(1)

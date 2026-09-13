@@ -69,6 +69,10 @@ A \pkg{ggplot2} object, or a list with the plot and balance table
 when \code{return_data = TRUE}.
 }
 \description{
+This legacy helper reconstructs a separate matching graph. Use
+\code{\link[=matching_diagnostics]{matching_diagnostics()}} for the graph retained by a fitted object.
+}
+\details{
 Computes pairwise absolute standardized mean differences (SMDs) before and
 after nearest-neighbor matching, then returns a Love-plot style balance plot.
 Matching can be performed on existing \code{loggps_*} columns, on a

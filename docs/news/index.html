@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,8 +19,9 @@
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Minimal BC-GPSM workflow</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Fitted-object workflow</a></li>
   </ul></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM/tree/main/replication">Replication</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM" aria-label="GitHub"><span class="fa fab fa-github"></span></a></li>
@@ -43,16 +44,31 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="bcgpsm-development-version">BC.GPSM (development version)<a class="anchor" aria-label="anchor" href="#bcgpsm-development-version"></a></h2>
-<ul><li>
+<h2 class="pkg-version" data-toc-text="0.1.0.9001" id="bcgpsm-0109001">BC.GPSM 0.1.0.9001<a class="anchor" aria-label="anchor" href="#bcgpsm-0109001"></a></h2>
+<p>Research revision: pooled matching with point estimation by default and experimental multiplier inference available only by explicit opt-in.</p>
+<ul><li>Require an explicit outcome model. <code>intercept</code> names the previous training-arm mean adjustment; <code>unadjusted</code> sets augmentation to zero. <code>none</code> remains a deprecated alias for <code>intercept</code>, with a warning.</li>
+<li>Default to five folds and exponential weights. Point-only inference is now the default: the three list names remain, with NULL interval bounds. <code>inference = "experimental_multiplier"</code> is an explicit experimental opt-in. Printing, summaries, plots and confidence-limit extraction distinguish these states without computing intervals implicitly.</li>
+<li>Add original-row <code>fold_id</code> and independent <code>bootstrap_seed</code>; restore caller RNG state. Explicit <code>bootstrap_seed = NULL</code> retains post-learner continuation for reproducing legacy records. Apply one binary event mapping before both nuisance fitting and matching.</li>
+<li>Add pooled-target balance and exact conditional multiplier SD, with explicit denominator and interpretation. Warn about zero/nearconstant coordinates, duplicate coordinates and severe concentration; existing RANN ties and all nonzero coordinate scaling remain unchanged. Label legacy diagnostics.</li>
+<li>Test own-arm retention for multiple donors and ties, recipient/reallocation identities, original-row folds, RNG isolation, serialization, binary coding, point-only methods and independent diagnostic formulas.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0.9000" id="bcgpsm-0109000">BC.GPSM 0.1.0.9000<a class="anchor" aria-label="anchor" href="#bcgpsm-0109000"></a></h2>
+<p>Historical development behavior below is superseded where noted in 0.1.0.9001.</p>
+<ul><li>Corrected the Cholesky orientation for Mahalanobis matching in both exported matching paths. Independent distance and donor tests cover the correction; GPS matching behavior is unchanged.</li>
+<li>Fixed default logit preprocessing for binary treatments and either reference.</li>
+<li>Fixed multiclass logit predictions for a single evaluation observation in <code><a href="../reference/pmatch_fit_ps_fold.html">pmatch_fit_ps_fold()</a></code>; binary and ordinary multi-row predictions are unchanged.</li>
+<li>Added <code><a href="../reference/matching_design.html">matching_design()</a></code> and <code><a href="../reference/matching_diagnostics.html">matching_diagnostics()</a></code> to expose actual folds, predictions, donors, distances, reuse weights, and contribution vectors. Fitted objects now retain the analysis variables as well as the design. Multi-donor diagnostic weights include self contribution once.</li>
+<li>Documented intercept-only <code>outcome_model = "none"</code>, experimental multinomial weights, equal-distance donor behavior, and unresolved general validity of the pooled estimator’s nominal pointwise intervals. Fit displays expose that inference scope. Numerical defaults are unchanged.</li>
+<li>
 <code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> now returns a backward-compatible fitted object of class <code>bcgpsm</code>. The original <code>estimate</code>, <code>ci_lower</code>, and <code>ci_upper</code> list components are unchanged.</li>
 <li>Added standard <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>, and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> methods for fitted objects.</li>
-<li>Fitted objects now retain compact analysis metadata, including the effective sample size, treatment-arm counts, variable names, nuisance-model choices, matching settings, bootstrap settings, and random seeds. The fitted object does not retain a copy of the analysis data.</li>
+<li>Fitted objects now retain compact analysis metadata, including the effective sample size, treatment-arm counts, variable names, nuisance-model choices, matching settings, bootstrap settings, and random seeds.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="bcgpsm-010">BC.GPSM 0.1.0<a class="anchor" aria-label="anchor" href="#bcgpsm-010"></a></h2>
 <div class="section level3">
-<h3 id="initial-cran-release-0-1-0">Initial CRAN release<a class="anchor" aria-label="anchor" href="#initial-cran-release-0-1-0"></a></h3>
+<h3 id="initial-development-version-0-1-0">Initial development version<a class="anchor" aria-label="anchor" href="#initial-development-version-0-1-0"></a></h3>
 <ul><li>Implements bias-corrected generalized propensity score matching for binary and multi-valued treatments.</li>
 <li>Supports explicit or default reference treatments, nearest-neighbor matching with configurable matching ratios, outcome adjustment, two-step calibration, and bootstrap confidence intervals.</li>
 <li>Provides generalized propensity-score overlap and covariate-balance diagnostics, including publication-ready love plots.</li>
@@ -80,3 +96,4 @@
 
 
   </body></html>
+

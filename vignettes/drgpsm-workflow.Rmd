@@ -1,8 +1,8 @@
 ---
-title: "Minimal BC-GPSM Workflow"
+title: "BC.GPSM Fitted-Object Workflow"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Minimal BC-GPSM Workflow}
+  %\VignetteIndexEntry{BC.GPSM Fitted-Object Workflow}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -16,8 +16,9 @@ knitr::opts_chunk$set(
 )
 ```
 
-This article shows a minimal end-to-end workflow for `BC.GPSM` (`BC-GPSM`). The example
-uses simulated data with three treatment groups, six baseline covariates, and a
+This article shows an end-to-end workflow for `BC.GPSM` (`BC-GPSM`), including
+the standard R methods available for its fitted objects. The example uses
+simulated data with three treatment groups, six baseline covariates, and a
 continuous outcome.
 
 ```{r setup, include=FALSE}
@@ -91,35 +92,158 @@ fit <- dr_gpsm(
   outcome = 8,
   gps_model = "logit",
   outcome_model = "lm",
-  folds = 2,
-  nboot = 50
+  folds = 5,
+  inference = "none"
 )
 
 fit
 summary(fit)
-as.data.frame(fit)
 ```
 
 The concise print method is intended for interactive work, while `summary()`
 records the retained sample size, treatment-arm counts, nuisance models,
-matching specification, and multiplier-bootstrap settings. The original list
-components `fit$estimate`, `fit$ci_lower`, and `fit$ci_upper` remain available
-for existing analysis scripts.
+matching specification, and multiplier-bootstrap settings. The three list names remain available; `fit$ci_lower` and `fit$ci_upper`
+are NULL unless experimental inference was explicitly requested.
 
-```{r plot-treatment-contrasts}
+## Experimental Inference and Reproducible Randomness
+
+Point estimates are the default. `confint()` never computes intervals implicitly.
+To study the stored-contribution multiplier procedure, explicitly opt in:
+
+```{r experimental-inference}
+experimental_fit <- dr_gpsm(
+  dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
+  outcome_model = "lm", folds = 5,
+  inference = "experimental_multiplier", nboot = 50,
+  boot_weight = "exp", bootstrap_seed = 12345
+)
+confint(experimental_fit)
+```
+
+This call warns that general bootstrap validity for pooled matching remains
+unestablished. The small draw count illustrates the interface. More draws reduce
+Monte Carlo error in conditional quantiles; they do not validate inference.
+Print, summary and plot methods label requested intervals as experimental.
+
+`fold_seed`, `gps_seed`, `outcome_seed` and `bootstrap_seed` control separate
+stages, and fitting restores the caller's RNG state even after an error.
+Use `fold_id` to supply consecutive integer labels for all original input rows;
+complete-case filtering subsets these labels. Every retained evaluation fold
+must be nonempty and every training split must contain all treatments. A held-out
+fold need not contain all treatments. Explicit `folds` must agree with the labels.
+`bootstrap_seed = NULL` deliberately continues the post-learner RNG stream for
+legacy reproduction and makes draws sensitive to learner RNG consumption.
+
+Binary numeric outcomes use 0/1. Recognized factor event labels are `1`, `yes`,
+`true`, `case`, `event` or `one`, with corresponding negative labels `0`, `no`,
+`false`, `control`, `non-event`, `nonevent` or `zero`, ignoring case. Factor order
+does not change the event; the same numeric mapping is used before both nuisance
+fitting and matching. Other factor labels require explicit numeric 0/1 encoding.
+
+## Work with the Fitted Object
+
+`dr_gpsm()` returns an object with class `bcgpsm`. Standard R generics provide
+stable interfaces for extracting, reporting, and plotting the results:
+
+| Operation | Result |
+|:--|:--|
+| `print(fit)` | Pairwise estimates, with experimental limits only if requested |
+| `summary(fit)` | Analysis sample, treatment arms, nuisance models, matching, and bootstrap settings |
+| `coef(fit)` | Named pairwise treatment-effect estimates |
+| `confint(fit)` | Stored experimental limits after opt-in; errors for point-only fits |
+| `nobs(fit)` | Number of observations retained for analysis |
+| `as.data.frame(fit)` | Tidy one-row-per-contrast result table |
+| `plot(fit)` | Treatment-contrast forest plot |
+
+```{r fitted-object-methods}
+class(fit)
+coef(fit)
+# No confidence limits are present in this point-only fit.
+nobs(fit)
+as.data.frame(fit)
+```
+
+The fitted object retains metadata and the observation-level matching design,
+including the analysis variables. Its structured summary can be inspected
+programmatically:
+
+```{r fitted-object-metadata}
+fit_summary <- summary(fit)
+fit_summary$arm_counts
+fit_summary$settings
+```
+
+Existing estimate extraction remains available. Scripts that require interval
+bounds must now request experimental inference explicitly. For
+example, the standard coefficient extractor and the legacy estimate component
+contain the same named vector:
+
+```{r backward-compatibility}
+identical(coef(fit), fit$estimate)
+```
+
+## Plot Treatment Contrasts
+
+```{r plot-treatment-contrasts, fig.alt="Point estimates of the three pairwise treatment contrasts and a vertical reference line at zero."}
 plot(fit)
 ```
 
-For final analyses, use a larger `nboot` such as `500` or more. The smaller
-value above keeps the example quick to run.
+The smaller bootstrap count above keeps the example quick to run. The primary
+manuscript applications use five folds and 4,000 exponential draws. Larger
+counts reduce Monte Carlo error in interval endpoints; they do not establish
+statistical validity. The intervals are nominal and pointwise. General variance
+and bootstrap validity for the implemented pooled estimator remain unestablished,
+and causal coverage requires a valid sampling approximation as well as negligible
+remaining bias. The companion paper's blockwise theorem does not automatically
+cover this estimator. Clustered and simultaneous inference are unsupported.
+
+## Inspect the Actual Matching Design
+
+The revised development source retains the predictions and donors from the fit.
+These accessors use those stored quantities without fitting models or selecting
+matches again:
+
+```{r retained-design}
+design <- matching_design(fit)
+head(design$row_index)
+head(design$fold_id)
+head(design$matches$B)
+diagnostics <- matching_diagnostics(fit)
+diagnostics$balance_max
+diagnostics$probability_summary
+diagnostics$match_distance_summary
+diagnostics$reuse_summary
+diagnostics$target_balance
+diagnostics$multiplier
+diagnostics$coordinate_summary
+diagnostics$geometry_summary
+```
+
+Donor indices refer to the retained data; `design$row_index` maps them back to
+input rows. An observation's weight in its own treatment arm is one plus its
+cross-arm reuse count divided by the number of donors. The weights for each
+target arm sum to the analysis sample size, including when `match_ratio > 1`.
+Balance compares the corresponding weighted covariate means using fixed
+pre-match pooled standard deviations. It describes the matching design, not
+outcome-regression adjustment or identification. Equal-distance donors follow
+the `RANN` implementation and input row order.
+
+```{r retained-balance, fig.alt="Maximum pairwise absolute standardized mean differences before matching and under the actual retained donor weights."}
+ggplot2::ggplot(diagnostics$balance_max,
+                ggplot2::aes(x = abs_smd, y = covariate, shape = sample)) +
+  ggplot2::geom_point() +
+  ggplot2::labs(x = "Maximum pairwise absolute SMD", y = NULL, shape = NULL) +
+  ggplot2::theme_minimal()
+```
 
 ## Inspect GPS Overlap
 
 `gps_pre_process()` can fit a full-sample diagnostic GPS model and add `gps_`
 and `loggps_` columns. These diagnostic scores are useful for visualizing
-overlap; `dr_gpsm()` itself uses cross-fitted GPS values internally.
+overlap; `dr_gpsm()` uses cross-fitted GPS values internally. To inspect the
+actual fitted coordinates, use `diagnostics$overlap_coordinates` above.
 
-```{r gps-diagnostic}
+```{r gps-diagnostic, fig.alt="Overlaid generalized propensity score histograms for treatment groups A, B, and C."}
 gps_dat <- gps_pre_process(
   data = dat,
   treatment = 1,
@@ -137,9 +261,11 @@ Use `balance_check_plot()` to compare pairwise covariate balance before and
 after nearest-neighbor matching. The plot reports absolute standardized mean
 differences; smaller values indicate better balance. The example standardizes
 covariates before matching so that variables on different scales contribute
-comparably to the matching distance.
+comparably to the matching distance. This helper constructs separate
+pair-specific matches. Use `matching_diagnostics(fit)$balance_pairwise` for
+balance in the actual retained multi-treatment design.
 
-```{r balance-check}
+```{r balance-check, fig.alt="Love plot comparing absolute standardized mean differences before and after covariate matching."}
 balance_check_plot(
   data = dat,
   treatment = 1,
@@ -171,7 +297,14 @@ Start with transparent models:
 
 - `gps_model = "logit"` for multinomial logistic GPS estimation;
 - `outcome_model = "lm"` for a simple outcome-regression adjustment;
-- `treatment_ref` set explicitly when a natural control group exists.
+- `treatment_ref` set explicitly when a natural control group exists;
+- `boot_weight = "exp"` for the empirically evaluated multiplier procedure.
+
+`outcome_model` is required. `"intercept"` uses training-arm means separately
+within folds; this adjustment need not cancel across folds. `"unadjusted"`
+sets augmentation to zero. The deprecated `"none"` alias selects `"intercept"`
+with a warning. Five folds, exponential weights and point-only inference are
+the defaults. Multinomial weights remain experimental.
 
 Then compare sensitivity to more flexible nuisance models such as `gbm`,
 `rf`, or `gam` when the sample size is large enough to support them.
@@ -212,3 +345,34 @@ settings whenever results are shared.
 
 These checks concern whether the software can fit the requested analysis. They
 do not replace overlap, balance, or model-adequacy diagnostics.
+
+## Reading Design Diagnostics
+
+Pairwise balance compares donor-weighted arms with a fixed, pair-specific
+pre-match pooled within-arm SD. `target_balance` separately compares every arm
+with the unweighted pooled-target mean, using the unweighted pooled-target sample
+SD for all arms and both before/after stages. Weights summing to the target sample
+size do not establish representativeness. Zero denominators give zero SMD for
+zero differences and infinite SMD otherwise.
+
+`multiplier$conditional_sd` is exactly `sqrt(sum((g - mean(g))^2)) / n` for each
+stored contrast contribution vector, for both exponential and multinomial
+centered weights. This is conditional variation of frozen contributions, not a
+validated sampling standard error. It is available even when no intervals are
+requested.
+
+Zero-variance GPS coordinates contribute zero distance; nonzero scaling and
+RANN's existing tie selection are unchanged. Nearconstant coordinates are flagged
+when their positive SD is at most `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`.
+Additional operational flags identify duplicate donor-coordinate fractions of
+at least 25%, a largest donor weight share of at least 50% with at least 10 donors,
+or ESS/donor count at most 10%. These thresholds are prompts for inspection,
+not statistical acceptance rules. Duplicate-coordinate and zero-distance
+summaries do not count every possible equal-distance tie. Exact ties can change
+selected donors and point estimates under input-row permutations; inspect this
+sensitivity with scores, predictions and folds held fixed. Absence of warnings
+does not establish stability or overlap.
+
+`hist = TRUE` and `balance_check_plot()` are legacy, separately reconstructed
+diagnostics. They do not retrieve the fitted donor graph. Use
+`matching_design(fit)` and `matching_diagnostics(fit)` for that graph.

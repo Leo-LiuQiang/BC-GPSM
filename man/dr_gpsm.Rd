@@ -2,7 +2,7 @@
 % Please edit documentation in R/dr_gpsm.R
 \name{dr_gpsm}
 \alias{dr_gpsm}
-\title{Doubly-robust GPS matching estimator}
+\title{Bias-corrected GPS matching estimator}
 \usage{
 dr_gpsm(
   data,
@@ -11,11 +11,11 @@ dr_gpsm(
   covariate,
   outcome,
   gps_model = c("logit", "gbm", "gam", "xgboost", "ranger"),
-  outcome_model = c("none", "lm", "rf", "gbm", "gam", "xgboost", "ranger"),
-  folds = 2,
+  outcome_model,
+  folds = 5,
   fold_seed = 12345,
   nboot = 500,
-  boot_weight = c("multinom", "exp"),
+  boot_weight = c("exp", "multinom"),
   hist = FALSE,
   hist_path = NULL,
   gps_params = NULL,
@@ -33,7 +33,10 @@ dr_gpsm(
   outcome_tune_grids = NULL,
   outcome_seed = 12345,
   two_step_calibration = FALSE,
-  calib_shrinkage = 1
+  calib_shrinkage = 1,
+  inference = c("none", "experimental_multiplier"),
+  bootstrap_seed = 12345,
+  fold_id = NULL
 )
 }
 \arguments{
@@ -52,16 +55,16 @@ first factor level internally for GPS log-ratio construction.}
 \item{gps_model}{Choice of GPS model: 'logit', 'gbm', 'gam', 'xgboost', or
 'ranger'. All choices except 'logit' require optional packages.}
 
-\item{outcome_model}{Choice of outcome model: 'none','lm','rf','gbm','gam',
-'xgboost', or 'ranger'. Flexible learners require optional packages.}
+\item{outcome_model}{Required choice: 'intercept', 'unadjusted', 'lm', 'rf',
+'gbm', 'gam', 'xgboost', or 'ranger'. Deprecated 'none' aliases 'intercept'.}
 
-\item{folds}{Number of folds for cross-fitting (default = 2)}
+\item{folds}{Number of folds for cross-fitting (default = 5)}
 
 \item{fold_seed}{Integer seed for fold assignment (default 12345).}
 
-\item{nboot}{Number of bootstrap replications (default = 500)}
+\item{nboot}{Number of experimental multiplier draws (default = 500); ignored when inference is none}
 
-\item{boot_weight}{Bootstrap reweighting scheme: 'multinom' or 'exp'.}
+\item{boot_weight}{Multiplier scheme: 'exp' (default) or 'multinom'.}
 
 \item{hist}{Logical; TRUE to save a diagnostic full-sample GPS histogram}
 
@@ -100,35 +103,84 @@ models ('rf','gbm').}
 \item{two_step_calibration}{Logical; if TRUE, apply two-step residual calibration using ridge on GPS index V.}
 
 \item{calib_shrinkage}{Numeric in \code{[0,1]}; shrinkage multiplier applied to the calibration step size gamma.}
+
+\item{inference}{'none' (default) or 'experimental_multiplier'. Only the latter
+computes experimental nominal pointwise intervals, with a warning.}
+
+\item{bootstrap_seed}{Nonnegative integer multiplier seed (default 12345),
+or NULL to continue the post-learner stream for legacy reproduction.}
+
+\item{fold_id}{Optional integer fold labels, one per original input row.
+Labels must be consecutive from 1. If supplied, the number of folds is
+inferred unless \code{folds} is also supplied, in which case they must agree.}
 }
 \value{
 An object of class \code{bcgpsm}. It remains a list with the
 backward-compatible components:
 \describe{
-\item{estimate}{Named numeric vector of doubly-robust ATE estimates for each contrast.}
-\item{ci_lower}{Named numeric vector of lower 95\% confidence bounds.}
-\item{ci_upper}{Named numeric vector of upper 95\% confidence bounds.}
+\item{estimate}{Named numeric vector of bias-corrected ATE estimates for each contrast.}
+\item{ci_lower}{NULL by default; named experimental lower 95\% bounds after inference opt-in.}
+\item{ci_upper}{NULL by default; named experimental upper 95\% bounds after inference opt-in.}
 }
 The object also records compact analysis metadata as an attribute and has
 standard \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=plot]{plot()}}, \code{\link[=coef]{coef()}}, \code{\link[=confint]{confint()}}, and
 \code{\link[=nobs]{nobs()}} methods; see \link{bcgpsm-methods}.
+\code{\link[=matching_design]{matching_design()}} retrieves the retained analysis rows, folds, nuisance
+predictions, actual donor graph, distances, weights, and contributions.
+\code{\link[=matching_diagnostics]{matching_diagnostics()}} summarizes that design without refitting.
 }
 \description{
-Implements a doubly-robust generalized propensity score (GPS) matching estimator
-with optional cross-fitting and bootstrap inference. GPS can be estimated via
-multinomial logistic regression, GBM, GAM, XGBoost, or ranger; outcome models
-can be fitted via LM, RF, GBM, GAM, XGBoost, or ranger. Flexible learners and
-tuning integrations require optional packages. The XGBoost and ranger
-backends are experimental and remain under active testing.
+Implements pooled generalized propensity score matching with cross-fitted
+nuisance predictions. This is a research framework: point estimation is the
+default, and stored-contribution multiplier intervals require explicit
+experimental opt-in. GPS models include multinomial logistic regression,
+GBM, GAM, XGBoost, and ranger. Flexible learners require optional packages.
 }
 \details{
-The treatment, covariate, and outcome arguments must identify distinct,
-named columns. Missing outcome values are not currently modeled and produce
-an error with guidance to remove or impute them before fitting. For
-\code{outcome_model = "lm"}, binary outcomes should be encoded numerically as
-0/1. Each treatment arm must contain at least \code{folds} observations and
-at least \code{match_ratio} potential donors. Invalid settings are reported
-before nuisance-model fitting with an actionable error message.
+Choose \code{outcome_model} explicitly. \code{"intercept"} uses each training arm's
+mean separately within each fold; its augmentation need not cancel across
+folds. \code{"unadjusted"} sets all outcome predictions to zero and gives plain
+matching on the selected coordinates. \code{"none"} is a deprecated alias for
+\code{"intercept"}, with a warning. Other choices fit covariate outcome models.
+
+The pooled out-of-fold estimator differs from the companion method's
+blockwise reference construction. General variance and bootstrap validity
+remain unestablished. \code{inference = "experimental_multiplier"} emits a
+warning and computes nominal pointwise 95 percent intervals from centered
+multipliers on frozen contributions. An exact donor-reallocation identity,
+conditional multiplier variance, or bias control alone does not establish
+sampling validity. Clustered and simultaneous inference are unsupported;
+residual calibration, multinomial weights, XGBoost, and ranger are experimental.
+
+Treatment, covariate, and outcome indices must identify distinct named
+columns. Missing outcomes are rejected; rows missing treatment or covariates
+are removed. Numeric binary outcomes use 0/1. Recognized binary factor labels
+use the event label 1, yes, true, case, event, or one, paired with 0, no,
+false, control, non-event, nonevent, or zero (case insensitive). This mapping
+is applied before nuisance fitting and matching, regardless of factor order.
+Encode other factor outcomes explicitly as numeric 0/1. Nonfinite outcomes
+are rejected. Each arm needs at least \code{match_ratio} potential donors.
+
+Generated folds are stratified and require at least \code{folds} observations in
+every arm. Supplied folds need at least one retained evaluation observation
+per fold and at least one training observation per arm in every split;
+evaluation folds need not contain every arm. Learners may impose additional
+sample-size requirements. Supplied labels refer to the original input rows.
+
+Caller RNG state is restored on return or error. Fold generation, nuisance
+fitting, and multiplier draws use their recorded seeds. \code{bootstrap_seed = NULL}
+explicitly continues the post-learner RNG stream for legacy reproduction;
+its multiplier draws can depend on learner random-number consumption.
+The default bootstrap seed isolates these draws. The legacy \code{hist = TRUE}
+option fits a separate full-sample GPS display and emits a warning; use
+\code{\link[=matching_diagnostics]{matching_diagnostics()}} to inspect the retained out-of-fold design.
+
+Zero-variance GPS coordinates contribute zero distance. Nonzero coordinate
+scaling and \code{RANN::nn2()} equal-distance ordering are retained. Zero or
+near-constant coordinates, substantial duplicate donor coordinates, and
+severe weight concentration produce operational warnings; see
+\code{\link[=matching_diagnostics]{matching_diagnostics()}}. Warnings are not statistical decision thresholds,
+and their absence does not establish stability or adequate overlap.
 }
 \examples{
 set.seed(1)

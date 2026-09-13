@@ -1,11 +1,12 @@
 # Package index
 
-## Main workflow
+## Estimation and fitted objects
 
-Functions most users need for an analysis.
+Fit BC.GPSM and work with the returned object through standard R
+methods.
 
 - [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
-  : Doubly-robust GPS matching estimator
+  : Bias-corrected GPS matching estimator
 - [`print(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   [`summary(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   [`print(`*`<summary.bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
@@ -15,6 +16,16 @@ Functions most users need for an analysis.
   [`as.data.frame(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   [`plot(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   : Methods for BC.GPSM fitted objects
+
+## Diagnostics
+
+Inspect the retained matching design, overlap, balance, distances, and
+donor reuse.
+
+- [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md)
+  : Retrieve the design used by a BC.GPSM fit
+- [`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md)
+  : Summarize diagnostics from the fitted matching design
 - [`gps_pre_process()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_pre_process.md)
   : Generalized Propensity Score (GPS) Pre-processing (with optional GPS
   fitting)

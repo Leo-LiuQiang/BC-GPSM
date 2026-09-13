@@ -14,12 +14,13 @@ make_bcgpsm_fit <- function(seed = 601, ...) {
       gps_seed = 603,
       outcome_seed = 604,
       nboot = 20,
-      boot_weight = "exp"
+      boot_weight = "exp",
+      inference = "experimental_multiplier"
     ),
     list(...),
     keep.null = TRUE
   )
-  do.call(dr_gpsm, args)
+  expect_warning_value(do.call(dr_gpsm, args), "Experimental nominal pointwise")
 }
 
 test_that("dr_gpsm returns a backward-compatible classed list", {

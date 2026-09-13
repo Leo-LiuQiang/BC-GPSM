@@ -3,9 +3,12 @@ url: https://leo-liuqiang.github.io/BC-GPSM/
 home:
   title: Bias Corrected Generalized Propensity Score Matching
   description: >
-    Bias-corrected generalized propensity score matching for observational
-    studies with binary or multi-valued treatments. Flexible learners are
-    optional; XGBoost and ranger integrations are experimental.
+    Research framework for pooled bias-corrected generalized propensity score
+    matching with binary or multi-valued treatments. Point estimates are the
+    default; nominal pointwise multiplier intervals require explicit
+    experimental opt-in, and general bootstrap validity remains unestablished.
+    Retained-design accessors expose folds, donors, weights and diagnostics.
+    Flexible learners are optional; XGBoost and ranger remain experimental.
 
 template:
   bootstrap: 5
@@ -24,7 +27,7 @@ template:
 
 navbar:
   structure:
-    left: [intro, reference, articles]
+    left: [intro, reference, articles, replication]
     right: [search, github, lightswitch]
   components:
     intro:
@@ -36,8 +39,11 @@ navbar:
     articles:
       text: Articles
       menu:
-      - text: Minimal BC-GPSM workflow
+      - text: Fitted-object workflow
         href: articles/drgpsm-workflow.html
+    replication:
+      text: Replication
+      href: https://github.com/Leo-LiuQiang/BC-GPSM/tree/main/replication
     github:
       icon: fab fa-github
       href: https://github.com/Leo-LiuQiang/BC-GPSM
@@ -49,11 +55,16 @@ footer:
     right: [developed_by, built_with]
 
 reference:
-- title: Main workflow
-  desc: Functions most users need for an analysis.
+- title: Estimation and fitted objects
+  desc: Fit BC.GPSM and work with the returned object through standard R methods.
   contents:
   - dr_gpsm
   - bcgpsm-methods
+- title: Diagnostics
+  desc: Inspect the retained matching design, overlap, balance, distances, and donor reuse.
+  contents:
+  - matching_design
+  - matching_diagnostics
   - gps_pre_process
   - gps_histogram
   - balance_check_plot

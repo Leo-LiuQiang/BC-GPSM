@@ -2,5 +2,5 @@
 
 ### Workflows
 
-- [Minimal BC-GPSM
+- [BC.GPSM Fitted-Object
   Workflow](https://leo-liuqiang.github.io/BC-GPSM/articles/drgpsm-workflow.md):

@@ -55,6 +55,30 @@ test_that("gps_pre_process can fit multinomial logit GPS diagnostics", {
   expect_true(all(is.finite(as.matrix(out[loggps_cols]))))
 })
 
+test_that("binary logit diagnostics align probabilities with either reference", {
+  dat <- droplevels(make_three_arm_data(n_per_arm = 30, seed = 131)[1:60, ])
+  oracle <- stats::glm(I(trt == "B") ~ x1 + x2, data = dat,
+                       family = stats::binomial())
+  p_b <- stats::predict(oracle, type = "response")
+
+  for (reference in c("A", "B")) {
+    out <- gps_pre_process(
+      dat, treatment = 1, treatment_ref = reference, covariate = 2:3,
+      gps_model = "logit", fit_gps = TRUE
+    )
+    expect_identical(levels(out$trt)[1L], reference)
+    expect_equal(out$gps_B, unname(p_b), tolerance = 1e-4)
+    expect_equal(out$gps_A, 1 - unname(p_b), tolerance = 1e-4)
+    expect_equal(out$gps_A + out$gps_B, rep(1, nrow(dat)), tolerance = 1e-12)
+    other <- setdiff(c("A", "B"), reference)
+    expect_equal(
+      out[[paste0("loggps_", other)]],
+      log(out[[paste0("gps_", other)]] / out[[paste0("gps_", reference)]]),
+      tolerance = 1e-12
+    )
+  }
+})
+
 expect_valid_gps_diagnostics <- function(out) {
   gps_cols <- grep("^gps_", names(out), value = TRUE)
   loggps_cols <- grep("^loggps_", names(out), value = TRUE)

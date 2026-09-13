@@ -1,5 +1,8 @@
 #' Covariate balance check plot
 #'
+#' This legacy helper reconstructs a separate matching graph. Use
+#' [matching_diagnostics()] for the graph retained by a fitted object.
+#'
 #' Computes pairwise absolute standardized mean differences (SMDs) before and
 #' after nearest-neighbor matching, then returns a Love-plot style balance plot.
 #' Matching can be performed on existing \code{loggps_*} columns, on a
@@ -180,16 +183,7 @@ balance_check_plot <- function(data,
     }
 
     if (cov_distance == "mahalanobis") {
-      S <- stats::cov(Z_all)
-      scale0 <- mean(diag(S))
-      if (!is.finite(scale0) || scale0 <= 0) scale0 <- 1
-      diag(S) <- diag(S) + ridge * scale0
-      L <- tryCatch(chol(solve(S)), error = function(e) NULL)
-      if (is.null(L)) {
-        eig <- eigen(S, symmetric = TRUE)
-        L <- eig$vectors %*% diag(1 / sqrt(pmax(eig$values, ridge))) %*% t(eig$vectors)
-      }
-      Z_all <- Z_all %*% L
+      Z_all <- .bcgpsm_mahalanobis_coordinates(Z_all, ridge = ridge)
     }
   }
 
@@ -354,6 +348,7 @@ balance_check_plot <- function(data,
       )
   }
 
+  p <- p + ggplot2::labs(caption = "Legacy reconstructed matching diagnostic; use matching_diagnostics(fit) for the fitted donor graph.")
   if (isTRUE(return_data)) {
     return(list(plot = p, balance = balance, plot_data = plot_data))
   }

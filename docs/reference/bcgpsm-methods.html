@@ -15,7 +15,7 @@ extraction, and a treatment-contrast forest plot."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,8 +27,9 @@ extraction, and a treatment-contrast forest plot."></head><body>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Minimal BC-GPSM workflow</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/drgpsm-workflow.html">Fitted-object workflow</a></li>
   </ul></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM/tree/main/replication">Replication</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/Leo-LiuQiang/BC-GPSM" aria-label="GitHub"><span class="fa fab fa-github"></span></a></li>
@@ -137,12 +138,19 @@ intervals computed during fitting, so only <code>level = 0.95</code> is supporte
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns the named pairwise treatment-effect estimates.
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns a two-column matrix of confidence limits.
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns stored experimental limits, and errors for point-only
+objects; it never computes intervals implicitly. Point-only data frames
+contain only contrast and estimate columns, and plots contain only points.
 <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> returns the number of observations retained for analysis.
 <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> returns one row per contrast.
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns an object of class <code>summary.bcgpsm</code>.
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> returns a <code>ggplot2</code> object.
-The print methods return their input invisibly.</p>
+The print methods return their input invisibly.
+Legacy saved objects with intervals remain readable and are labeled
+experimental. Methods do not repeat the fit-time opt-in warning.
+Intervals are nominal and pointwise; see <code><a href="dr_gpsm.html">dr_gpsm()</a></code> for the unresolved
+pooled-estimator inference conditions. <code><a href="matching_design.html">matching_design()</a></code> and
+<code><a href="matching_diagnostics.html">matching_diagnostics()</a></code> expose the fitted design and its diagnostics.</p>
     </div>
 
     <div class="section level2">
@@ -159,7 +167,7 @@ The print methods return their input invisibly.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  data <span class="op">=</span> <span class="va">dat</span>, treatment <span class="op">=</span> <span class="fl">1</span>, treatment_ref <span class="op">=</span> <span class="st">"A"</span>,</span></span>
-<span class="r-in"><span>  covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">3</span>, outcome <span class="op">=</span> <span class="fl">4</span>, folds <span class="op">=</span> <span class="fl">2</span>, nboot <span class="op">=</span> <span class="fl">10</span></span></span>
+<span class="r-in"><span>  covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">3</span>, outcome <span class="op">=</span> <span class="fl">4</span>, outcome_model <span class="op">=</span> <span class="st">'lm'</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BC.GPSM fitted object</span>
@@ -167,17 +175,19 @@ The print methods return their input invisibly.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatments:  A, B, C</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> GPS reference: A</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise treatment contrasts (95% intervals):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate ci_lower ci_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.1633  -0.2285   0.5659</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.7109   0.4143   1.0142</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.5476   0.1014   1.0856</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise treatment contrasts (point estimates only):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.5155</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.8850</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.3695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Point estimates only; experimental multiplier inference was not requested.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BC.GPSM model summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:3, </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     outcome = 4, folds = 2, nboot = 10)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     outcome = 4, outcome_model = "lm")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis sample:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 75</span>
@@ -185,24 +195,22 @@ The print methods return their input invisibly.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GPS reference: A</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator settings:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   GPS / outcome models: logit / none</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Cross-fitting folds: 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GPS / outcome models: logit / lm</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Cross-fitting folds: 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Matching: gps, ratio = 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Multiplier bootstrap: 10 multinom draws</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Inference: none (point estimates only)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise treatment contrasts:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate ci_lower ci_upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.1633  -0.2285   0.5659</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.7109   0.4143   1.0142</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.5476   0.1014   1.0856</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.5155</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.8850</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.3695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Point estimates only; experimental multiplier inference was not requested.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       BvA       CvA       CvB </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.1632776 0.7108803 0.5476027 </span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          2.5 %    97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> BvA -0.2285488 0.5658907</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CvA  0.4143444 1.0141927</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CvB  0.1013974 1.0856251</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.5154682 0.8850127 0.3695445 </span>
+<span class="r-in"><span><span class="co"># confint(fit) errors because no experimental intervals were requested.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="bcgpsm-methods-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -227,3 +235,4 @@ The print methods return their input invisibly.</p>
 
 
   </body></html>
+

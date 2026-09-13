@@ -208,7 +208,12 @@ gps_pre_process <- function(data,
 
         ## ensure K-column matrix
         gps_raw <- as.matrix(gps_raw)
-        if (ncol(gps_raw) != K) {
+        if (K == 2L && ncol(gps_raw) == 1L) {
+          # nnet returns the probability of the second factor level for a
+          # binary response; retain both treatment probabilities explicitly.
+          p_second <- as.numeric(gps_raw)
+          gps_raw <- cbind(1 - p_second, p_second)
+        } else if (ncol(gps_raw) != K) {
           # in rare cases, fitted() might not return all columns; force by predict(type="probs")
           gps_raw <- stats::predict(fit, newdata = data, type = "probs")
           gps_raw <- as.matrix(gps_raw)

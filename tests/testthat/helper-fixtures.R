@@ -74,3 +74,11 @@ make_prediction_matrix <- function(data, treatment_col = "trt", outcome_col = "y
     dimnames = list(trt_levels, NULL)
   )
 }
+
+# testthat 3rd edition returns the condition from expect_warning(), not the
+# expression value. Keep warning assertions and fitted-object checks together.
+expect_warning_value <- function(object, regexp) {
+  result <- NULL
+  testthat::expect_warning(result <- object, regexp = regexp)
+  result
+}

@@ -1,9 +1,8 @@
 # Covariate balance check plot
 
-Computes pairwise absolute standardized mean differences (SMDs) before
-and after nearest-neighbor matching, then returns a Love-plot style
-balance plot. Matching can be performed on existing `loggps_*` columns,
-on a full-sample diagnostic GPS fit, or directly on covariates.
+This legacy helper reconstructs a separate matching graph. Use
+[`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md)
+for the graph retained by a fitted object.
 
 ## Usage
 
@@ -103,6 +102,13 @@ balance_check_plot(
 
 A ggplot2 object, or a list with the plot and balance table when
 `return_data = TRUE`.
+
+## Details
+
+Computes pairwise absolute standardized mean differences (SMDs) before
+and after nearest-neighbor matching, then returns a Love-plot style
+balance plot. Matching can be performed on existing `loggps_*` columns,
+on a full-sample diagnostic GPS fit, or directly on covariates.
 
 ## Examples
 

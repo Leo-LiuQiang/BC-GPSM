@@ -1,20 +1,56 @@
-#' Doubly-robust GPS matching estimator
+#' Bias-corrected GPS matching estimator
 #'
-#' Implements a doubly-robust generalized propensity score (GPS) matching estimator
-#' with optional cross-fitting and bootstrap inference. GPS can be estimated via
-#' multinomial logistic regression, GBM, GAM, XGBoost, or ranger; outcome models
-#' can be fitted via LM, RF, GBM, GAM, XGBoost, or ranger. Flexible learners and
-#' tuning integrations require optional packages. The XGBoost and ranger
-#' backends are experimental and remain under active testing.
+#' Implements pooled generalized propensity score matching with cross-fitted
+#' nuisance predictions. This is a research framework: point estimation is the
+#' default, and stored-contribution multiplier intervals require explicit
+#' experimental opt-in. GPS models include multinomial logistic regression,
+#' GBM, GAM, XGBoost, and ranger. Flexible learners require optional packages.
 #'
 #' @details
-#' The treatment, covariate, and outcome arguments must identify distinct,
-#' named columns. Missing outcome values are not currently modeled and produce
-#' an error with guidance to remove or impute them before fitting. For
-#' `outcome_model = "lm"`, binary outcomes should be encoded numerically as
-#' 0/1. Each treatment arm must contain at least `folds` observations and
-#' at least `match_ratio` potential donors. Invalid settings are reported
-#' before nuisance-model fitting with an actionable error message.
+#' Choose `outcome_model` explicitly. `"intercept"` uses each training arm's
+#' mean separately within each fold; its augmentation need not cancel across
+#' folds. `"unadjusted"` sets all outcome predictions to zero and gives plain
+#' matching on the selected coordinates. `"none"` is a deprecated alias for
+#' `"intercept"`, with a warning. Other choices fit covariate outcome models.
+#'
+#' The pooled out-of-fold estimator differs from the companion method's
+#' blockwise reference construction. General variance and bootstrap validity
+#' remain unestablished. `inference = "experimental_multiplier"` emits a
+#' warning and computes nominal pointwise 95 percent intervals from centered
+#' multipliers on frozen contributions. An exact donor-reallocation identity,
+#' conditional multiplier variance, or bias control alone does not establish
+#' sampling validity. Clustered and simultaneous inference are unsupported;
+#' residual calibration, multinomial weights, XGBoost, and ranger are experimental.
+#'
+#' Treatment, covariate, and outcome indices must identify distinct named
+#' columns. Missing outcomes are rejected; rows missing treatment or covariates
+#' are removed. Numeric binary outcomes use 0/1. Recognized binary factor labels
+#' use the event label 1, yes, true, case, event, or one, paired with 0, no,
+#' false, control, non-event, nonevent, or zero (case insensitive). This mapping
+#' is applied before nuisance fitting and matching, regardless of factor order.
+#' Encode other factor outcomes explicitly as numeric 0/1. Nonfinite outcomes
+#' are rejected. Each arm needs at least `match_ratio` potential donors.
+#'
+#' Generated folds are stratified and require at least `folds` observations in
+#' every arm. Supplied folds need at least one retained evaluation observation
+#' per fold and at least one training observation per arm in every split;
+#' evaluation folds need not contain every arm. Learners may impose additional
+#' sample-size requirements. Supplied labels refer to the original input rows.
+#'
+#' Caller RNG state is restored on return or error. Fold generation, nuisance
+#' fitting, and multiplier draws use their recorded seeds. `bootstrap_seed = NULL`
+#' explicitly continues the post-learner RNG stream for legacy reproduction;
+#' its multiplier draws can depend on learner random-number consumption.
+#' The default bootstrap seed isolates these draws. The legacy `hist = TRUE`
+#' option fits a separate full-sample GPS display and emits a warning; use
+#' [matching_diagnostics()] to inspect the retained out-of-fold design.
+#'
+#' Zero-variance GPS coordinates contribute zero distance. Nonzero coordinate
+#' scaling and `RANN::nn2()` equal-distance ordering are retained. Zero or
+#' near-constant coordinates, substantial duplicate donor coordinates, and
+#' severe weight concentration produce operational warnings; see
+#' [matching_diagnostics()]. Warnings are not statistical decision thresholds,
+#' and their absence does not establish stability or adequate overlap.
 #'
 #' @param data Data frame with treatment, covariates, and outcome variables
 #' @param treatment Column index of the treatment variable
@@ -25,10 +61,10 @@
 #' @param outcome Column index of the outcome variable
 #' @param gps_model Choice of GPS model: 'logit', 'gbm', 'gam', 'xgboost', or
 #'   'ranger'. All choices except 'logit' require optional packages.
-#' @param outcome_model Choice of outcome model: 'none','lm','rf','gbm','gam',
-#'   'xgboost', or 'ranger'. Flexible learners require optional packages.
-#' @param folds Number of folds for cross-fitting (default = 2)
-#' @param nboot Number of bootstrap replications (default = 500)
+#' @param outcome_model Required choice: 'intercept', 'unadjusted', 'lm', 'rf',
+#'   'gbm', 'gam', 'xgboost', or 'ranger'. Deprecated 'none' aliases 'intercept'.
+#' @param folds Number of folds for cross-fitting (default = 5)
+#' @param nboot Number of experimental multiplier draws (default = 500); ignored when inference is none
 #' @param hist Logical; TRUE to save a diagnostic full-sample GPS histogram
 #' @param hist_path File path (pdf/png/jpg) to save histogram if hist = TRUE
 #' @param gps_params Optional named list of hyperparameters per GPS model
@@ -48,20 +84,30 @@
 #' @param outcome_tune_grids Optional named list of outcome tuning grids (e.g., \code{list(rf = ..., gbm = ...)})
 #' @param outcome_seed Integer seed for outcome tuning and fitting (default 12345)
 #' @param fold_seed Integer seed for fold assignment (default 12345).
-#' @param boot_weight Bootstrap reweighting scheme: 'multinom' or 'exp'.
+#' @param boot_weight Multiplier scheme: 'exp' (default) or 'multinom'.
+#' @param inference 'none' (default) or 'experimental_multiplier'. Only the latter
+#'   computes experimental nominal pointwise intervals, with a warning.
+#' @param bootstrap_seed Nonnegative integer multiplier seed (default 12345),
+#'   or NULL to continue the post-learner stream for legacy reproduction.
+#' @param fold_id Optional integer fold labels, one per original input row.
+#'   Labels must be consecutive from 1. If supplied, the number of folds is
+#'   inferred unless `folds` is also supplied, in which case they must agree.
 #' @param two_step_calibration Logical; if TRUE, apply two-step residual calibration using ridge on GPS index V.
 #' @param calib_shrinkage Numeric in \code{[0,1]}; shrinkage multiplier applied to the calibration step size gamma.
 #'
 #' @return An object of class `bcgpsm`. It remains a list with the
 #' backward-compatible components:
 #' \describe{
-#'   \item{estimate}{Named numeric vector of doubly-robust ATE estimates for each contrast.}
-#'   \item{ci_lower}{Named numeric vector of lower 95% confidence bounds.}
-#'   \item{ci_upper}{Named numeric vector of upper 95% confidence bounds.}
+#'   \item{estimate}{Named numeric vector of bias-corrected ATE estimates for each contrast.}
+#'   \item{ci_lower}{NULL by default; named experimental lower 95% bounds after inference opt-in.}
+#'   \item{ci_upper}{NULL by default; named experimental upper 95% bounds after inference opt-in.}
 #' }
 #' The object also records compact analysis metadata as an attribute and has
 #' standard [print()], [summary()], [plot()], [coef()], [confint()], and
 #' [nobs()] methods; see [bcgpsm-methods].
+#' [matching_design()] retrieves the retained analysis rows, folds, nuisance
+#' predictions, actual donor graph, distances, weights, and contributions.
+#' [matching_diagnostics()] summarizes that design without refitting.
 #'
 #' @export
 #' @importFrom stats na.omit
@@ -96,11 +142,11 @@ dr_gpsm <- function(data,
                     covariate,
                     outcome,
                     gps_model = c("logit","gbm","gam","xgboost","ranger"),
-                    outcome_model = c("none","lm","rf","gbm","gam","xgboost","ranger"),
-                    folds = 2,
+                    outcome_model,
+                    folds = 5,
                     fold_seed = 12345,
                     nboot = 500,
-                    boot_weight = c("multinom","exp"),
+                    boot_weight = c("exp","multinom"),
                     hist = FALSE,
                     hist_path = NULL,
                     gps_params = NULL,
@@ -118,12 +164,21 @@ dr_gpsm <- function(data,
                     outcome_tune_grids = NULL,
                     outcome_seed = 12345,
                     two_step_calibration = FALSE,
-                    calib_shrinkage = 1) {
+                    calib_shrinkage = 1,
+                    inference = c("none", "experimental_multiplier"),
+                    bootstrap_seed = 12345,
+                    fold_id = NULL) {
 
+  restore_rng <- .bcgpsm_preserve_rng()
+  on.exit(restore_rng(), add = TRUE)
+  folds_supplied <- !missing(folds)
+  fold_id_input <- fold_id
+  if (missing(outcome_model)) {
+    stop("Choose `outcome_model` explicitly: 'unadjusted', 'intercept', or a fitted outcome model.", call. = FALSE)
+  }
   fit_call <- match.call()
   # `do.call()` can embed the entire function and data object in `match.call()`.
-  # Retain a readable, compact call without retaining a copy of the analysis
-  # data inside the fitted object.
+  # Retain a readable, compact call; the analysis design is stored separately.
   fit_call[[1L]] <- quote(dr_gpsm)
   if (!is.symbol(fit_call$data)) fit_call$data <- quote(data)
 
@@ -298,7 +353,12 @@ dr_gpsm <- function(data,
   }
 
   gps_model     <- match.arg(gps_model)
-  outcome_model <- match.arg(outcome_model)
+  outcome_model <- match.arg(outcome_model, c("intercept", "unadjusted", "none", "lm", "rf", "gbm", "gam", "xgboost", "ranger"))
+  if (outcome_model == "none") {
+    warning("`outcome_model = 'none'` is deprecated; use 'intercept' for training-arm means or 'unadjusted' for zero augmentation.", call. = FALSE)
+    outcome_model <- "intercept"
+  }
+  inference <- match.arg(inference)
   match_on      <- match.arg(match_on)
   cov_distance  <- match.arg(cov_distance)
 
@@ -306,6 +366,26 @@ dr_gpsm <- function(data,
     stop("`folds` must be a single integer greater than or equal to 2.", call. = FALSE)
   }
   folds <- as.integer(folds)
+  if (!is.null(fold_id_input)) {
+    if (!is.numeric(fold_id_input) || length(fold_id_input) != nrow(data) ||
+        anyNA(fold_id_input) || any(!is.finite(fold_id_input)) ||
+        any(fold_id_input != floor(fold_id_input)) || any(fold_id_input < 1L) ||
+        any(fold_id_input > nrow(data))) {
+      stop("`fold_id` must contain one positive integer fold label per original input row.", call. = FALSE)
+    }
+    supplied_nfolds <- max(fold_id_input)
+    if (supplied_nfolds < 2L || !identical(sort(unique(as.integer(fold_id_input))), seq_len(supplied_nfolds))) {
+      stop("`fold_id` labels must be consecutive integers from 1 to at least 2.", call. = FALSE)
+    }
+    if (folds_supplied && folds != supplied_nfolds) {
+      stop("Explicit `folds` must agree with the number of `fold_id` labels.", call. = FALSE)
+    }
+    folds <- as.integer(supplied_nfolds)
+  }
+  .bcgpsm_validate_seed(fold_seed, "fold_seed")
+  .bcgpsm_validate_seed(gps_seed, "gps_seed", offset = folds)
+  .bcgpsm_validate_seed(outcome_seed, "outcome_seed", offset = folds)
+  .bcgpsm_validate_seed(bootstrap_seed, "bootstrap_seed", allow_null = TRUE)
   if (!.is_whole_number(nboot) || nboot < 1L) {
     stop("`nboot` must be a single integer greater than or equal to 1.", call. = FALSE)
   }
@@ -338,14 +418,10 @@ dr_gpsm <- function(data,
       call. = FALSE
     )
   }
-  if (outcome_model == "lm" && !is.numeric(data[[outcome_var_input]])) {
-    stop(
-      "`outcome_model = 'lm'` requires a numeric outcome. Encode a binary outcome as numeric 0/1, or select a model that supports factor outcomes.",
-      call. = FALSE
-    )
-  }
+  outcome_mapping <- .bcgpsm_outcome_numeric(data[[outcome_var_input]])
+  data[[outcome_var_input]] <- outcome_mapping$values
 
-  if (isTRUE(two_step_calibration) && outcome_model == "none") {
+  if (isTRUE(two_step_calibration) && outcome_model %in% c("intercept", "unadjusted")) {
     stop(
       "`two_step_calibration = TRUE` requires an outcome model; choose `outcome_model = 'lm'`, 'rf', 'gbm', 'gam', 'xgboost', or 'ranger'.",
       call. = FALSE
@@ -379,6 +455,7 @@ dr_gpsm <- function(data,
     if (!requireNamespace("ggplot2", quietly = TRUE)) {
       stop("Package 'ggplot2' is required when hist=TRUE.")
     }
+    warning("`hist = TRUE` is a legacy full-sample GPS display, not the retained out-of-fold matching design; use matching_diagnostics() for fitted-design diagnostics.", call. = FALSE)
     dat_hist <- gps_pre_process(
       data = data,
       treatment = treatment,
@@ -410,8 +487,10 @@ dr_gpsm <- function(data,
   }
 
   n <- nrow(dat_processed)
+  retained_rows <- which(stats::complete.cases(data[, unique(c(treatment, covariate)), drop = FALSE]))
+  stopifnot(length(retained_rows) == n)
   arm_counts <- table(dat_processed[[trt_var]])
-  if (any(arm_counts < folds)) {
+  if (is.null(fold_id_input) && any(arm_counts < folds)) {
     bad_arm <- names(arm_counts)[which(arm_counts < folds)[1L]]
     bad_n <- unname(arm_counts[[bad_arm]])
     suffix <- if (bad_n == 1L) "observation" else "observations"
@@ -447,8 +526,23 @@ dr_gpsm <- function(data,
     lapply(folds, sort)
   }
   trt_fac  <- dat_processed[[trt_var]]
-  set.seed(fold_seed)
-  folds_id <- make_folds(trt_fac, folds)
+  if (is.null(fold_id_input)) {
+    set.seed(fold_seed)
+    folds_id <- make_folds(trt_fac, folds)
+    fold_id <- integer(n)
+    for (f in seq_along(folds_id)) fold_id[folds_id[[f]]] <- f
+  } else {
+    fold_id <- as.integer(fold_id_input[retained_rows])
+    folds_id <- lapply(seq_len(folds), function(f) which(fold_id == f))
+    if (any(lengths(folds_id) == 0L)) {
+      stop("Every supplied fold must retain at least one complete analysis row.", call. = FALSE)
+    }
+    for (f in seq_len(folds)) {
+      if (any(table(factor(trt_fac[fold_id != f], levels = trt_lev)) == 0L)) {
+        stop(sprintf("Fold %d: every treatment arm must have at least one training observation.", f), call. = FALSE)
+      }
+    }
+  }
 
   ## -- map original variable names to column indices in dat_processed --
   cov_vars    <- names(data)[covariate]
@@ -475,6 +569,10 @@ dr_gpsm <- function(data,
   # OOF GPS index used for matching: n x (K-1)
   loggps_oof <- matrix(NA_real_, nrow = n, ncol = K - 1L)
   colnames(loggps_oof) <- paste0("loggps_", trt_lev[-1L])
+  loggps_raw_oof <- loggps_oof
+  probabilities_oof <- matrix(NA_real_, nrow = n, ncol = K,
+                              dimnames = list(NULL, trt_lev))
+  probabilities_raw_oof <- probabilities_oof
 
   # OOF outcome regression predictions: K x n
   pred_oof <- matrix(NA_real_, nrow = K, ncol = n,
@@ -506,6 +604,7 @@ dr_gpsm <- function(data,
       seed         = gps_seed + f
     )
     e_hat_eval <- ps_out$e_hat_eval
+    probabilities_raw_oof[test, ] <- e_hat_eval
 
     # normalize + build log-ratio relative to reference level (trt_lev[1])
     eps_ps <- 1e-6
@@ -517,21 +616,23 @@ dr_gpsm <- function(data,
     # for matching: cap
     log_cap <- 10
     loggps_match <- pmin(pmax(loggps_raw, -log_cap), log_cap)
+    probabilities_oof[test, ] <- e_hat_eval
+    loggps_raw_oof[test, ] <- loggps_raw
 
     # for two-step: use raw V (NOT capped)
-    V_hat_eval <- if (isTRUE(two_step_calibration) && outcome_model != "none") as.matrix(loggps_raw) else NULL
+    V_hat_eval <- if (isTRUE(two_step_calibration) && !outcome_model %in% c("intercept", "unadjusted")) as.matrix(loggps_raw) else NULL
 
-    # Always define pred_test (K x n_test), even if outcome_model == "none"
+    # Always define pred_test (K x n_test), including zero augmentation for unadjusted matching
     pred_test <- matrix(0, nrow = length(trt_lev), ncol = nrow(df_test))
 
-    if (outcome_model == "none") {
+    if (outcome_model == "intercept") {
       y_train_num_all <- .y_to_01(df_train[[outcome_var]], is_binary)
       for (k in seq_along(trt_lev)) {
         idx_k <- which(df_train[[trt_var]] == trt_lev[k])
         mk <- mean(y_train_num_all[idx_k])
         pred_test[k, ] <- mk
       }
-    } else {
+    } else if (outcome_model != "unadjusted") {
 
       set.seed(outcome_seed + f)
 
@@ -924,6 +1025,7 @@ dr_gpsm <- function(data,
 
   ## -- overwrite full-sample loggps_* with OOF GPS index --
   dat_match <- dat_processed
+  dat_match[[outcome_var]] <- .y_to_01(y, is_binary)
   for (k in 2:length(trt_lev)) {
     nm <- paste0("loggps_", trt_lev[k])
     dat_match[[nm]] <- as.numeric(loggps_oof[, k - 1L])
@@ -942,7 +1044,8 @@ dr_gpsm <- function(data,
     standardize = standardize,
     match_ratio = match_ratio,
     return_tau = TRUE,
-    do_boot = FALSE
+    do_boot = FALSE,
+    return_design = TRUE
   )
 
   stopifnot(
@@ -954,35 +1057,44 @@ dr_gpsm <- function(data,
   tau_all <- g$tau
   est <- rowMeans(tau_all)
 
-  # Note-style linear-form bootstrap on per-unit contributions
-  P <- nrow(contrast)
-  delta_star <- matrix(NA_real_, nrow = nboot, ncol = P)
-
-  # tau_all is P x n; transpose once for fast crossprod
-  tau_t <- t(tau_all)  # n x P
-
-  for (b in seq_len(nboot)) {
-    W <- if (boot_weight == "exp") {
-      stats::rexp(n, rate = 1)
-    } else {
-      as.numeric(stats::rmultinom(1, size = n, prob = rep(1/n, n)))
-    }
-    Wc <- W - mean(W)
-
-    # delta* = (1/n) sum_i Wc_i * tau_i  (vector length P)
-    delta_star[b, ] <- drop(crossprod(Wc, tau_t)) / n
+  ci_lower <- ci_upper <- bootstrap_rng <- NULL
+  if (inference == "experimental_multiplier") {
+    warning(.bcgpsm_inference_scope("experimental_multiplier"), call. = FALSE)
+    if (!is.null(bootstrap_seed)) set.seed(bootstrap_seed)
+    bootstrap_rng <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    intervals <- .bcgpsm_multiplier_intervals(tau_all, nboot, boot_weight)
+    ci_lower <- intervals$ci_lower
+    ci_upper <- intervals$ci_upper
   }
 
-  q_lo <- apply(delta_star, 2, stats::quantile, probs = 0.025, names = FALSE)
-  q_hi <- apply(delta_star, 2, stats::quantile, probs = 0.975, names = FALSE)
-
-  ci_lower <- est - q_hi
-  ci_upper <- est - q_lo
+  design <- c(list(
+    version = 1L,
+    row_index = retained_rows,
+    treatment = trt_fac,
+    outcome = dat_match[[outcome_var]],
+    covariates = dat_processed[, cov_vars, drop = FALSE],
+    fold_id = fold_id,
+    probabilities_raw = probabilities_raw_oof,
+    probabilities = probabilities_oof,
+    loggps_raw = loggps_raw_oof,
+    loggps = loggps_oof,
+    outcome_predictions = pred_oof
+  ), g$design, list(
+    psi = g$psi, tau = g$tau,
+    clipping = list(probability_floor = eps_ps, log_cap = log_cap,
+                    probability_floor_applied = probabilities_raw_oof < eps_ps,
+                    coordinate_cap_applied = abs(loggps_raw_oof) > log_cap,
+                    probability_input = "pmatch_fit_ps_fold output; learner-specific clamping may already have occurred"),
+    bootstrap = list(rng_state = bootstrap_rng, rng_kind = RNGkind(),
+                     nboot = if (inference == "none") 0L else nboot, boot_weight = boot_weight,
+                     bootstrap_seed = bootstrap_seed, inference = inference,
+                     confidence_level = if (inference == "none") NULL else 0.95)
+  ))
 
   .new_bcgpsm(
     estimate = stats::setNames(as.numeric(est), rownames(contrast)),
-    ci_lower = stats::setNames(as.numeric(ci_lower), rownames(contrast)),
-    ci_upper = stats::setNames(as.numeric(ci_upper), rownames(contrast)),
+    ci_lower = if (is.null(ci_lower)) NULL else stats::setNames(as.numeric(ci_lower), rownames(contrast)),
+    ci_upper = if (is.null(ci_upper)) NULL else stats::setNames(as.numeric(ci_upper), rownames(contrast)),
     metadata = list(
       call = fit_call,
       n_input = n_input,
@@ -1000,21 +1112,30 @@ dr_gpsm <- function(data,
         outcome_model = outcome_model,
         folds = folds,
         fold_seed = fold_seed,
+        fold_id_supplied = !is.null(fold_id_input),
         match_on = match_on,
         cov_distance = cov_distance,
         standardize = standardize,
         match_ratio = match_ratio,
-        nboot = nboot,
+        nboot = if (inference == "none") 0L else nboot,
+        inference = inference,
+        bootstrap_seed = bootstrap_seed,
         boot_weight = boot_weight,
         gps_tune = gps_tune,
         gps_seed = gps_seed,
         outcome_tune = outcome_tune,
         outcome_seed = outcome_seed,
+        gps_params = gps_params,
+        outcome_params = outcome_params,
         two_step_calibration = two_step_calibration,
         calib_shrinkage = calib_shrinkage
       ),
       contrast = contrast,
-      confidence_level = 0.95
-    )
+      outcome_event_level = outcome_mapping$event_level,
+      confidence_level = if (inference == "none") NULL else 0.95,
+      inference_mode = inference,
+      inference = .bcgpsm_inference_scope(inference)
+    ),
+    design = design
   )
 }

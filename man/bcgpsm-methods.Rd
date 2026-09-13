@@ -57,12 +57,19 @@ intervals computed during fitting, so only \code{level = 0.95} is supported.}
 }
 \value{
 \code{coef()} returns the named pairwise treatment-effect estimates.
-\code{confint()} returns a two-column matrix of confidence limits.
+\code{confint()} returns stored experimental limits, and errors for point-only
+objects; it never computes intervals implicitly. Point-only data frames
+contain only contrast and estimate columns, and plots contain only points.
 \code{nobs()} returns the number of observations retained for analysis.
 \code{as.data.frame()} returns one row per contrast.
 \code{summary()} returns an object of class \code{summary.bcgpsm}.
 \code{plot()} returns a \code{ggplot2} object.
 The print methods return their input invisibly.
+Legacy saved objects with intervals remain readable and are labeled
+experimental. Methods do not repeat the fit-time opt-in warning.
+Intervals are nominal and pointwise; see \code{\link[=dr_gpsm]{dr_gpsm()}} for the unresolved
+pooled-estimator inference conditions. \code{\link[=matching_design]{matching_design()}} and
+\code{\link[=matching_diagnostics]{matching_diagnostics()}} expose the fitted design and its diagnostics.
 }
 \description{
 Standard methods for the fitted object returned by \code{\link[=dr_gpsm]{dr_gpsm()}}. The object
@@ -84,12 +91,12 @@ dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
 
 fit <- dr_gpsm(
   data = dat, treatment = 1, treatment_ref = "A",
-  covariate = 2:3, outcome = 4, folds = 2, nboot = 10
+  covariate = 2:3, outcome = 4, outcome_model = 'lm'
 )
 fit
 summary(fit)
 coef(fit)
-confint(fit)
+# confint(fit) errors because no experimental intervals were requested.
 plot(fit)
 
 }

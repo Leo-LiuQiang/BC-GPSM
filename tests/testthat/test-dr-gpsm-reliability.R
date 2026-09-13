@@ -129,10 +129,11 @@ test_that("dr_gpsm handles viable rare arms and rejects impossible folds", {
 
 test_that("bootstrap intervals are ordered and preserve expected contrast signs", {
   dat <- make_strong_effect_data(n_per_arm = 35, seed = 311)
-  fit <- do.call(
+  fit <- expect_warning_value(do.call(
     dr_gpsm,
-    reliability_args(dat, treatment_ref = "A", nboot = 50)
-  )
+    reliability_args(dat, treatment_ref = "A", nboot = 50, inference = "experimental_multiplier")
+  ), "Experimental nominal pointwise")
+  expect_length(fit$ci_lower, 3L)
 
   expect_named(fit$estimate, c("BvA", "CvA", "CvB"))
   expect_true(all(fit$estimate > 0))
