@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,6 +72,7 @@
 </h1></div>
 <p><strong>BC-GPSM</strong> implements bias-corrected generalized propensity score matching for observational studies with binary or multi-valued treatments, with cross-fitted outcome adjustment. The main estimator returns a standard fitted object with methods for printing, summarizing, extracting, tabulating, and plotting pairwise treatment contrasts.</p>
 <p>The package is a research framework for pooled matching. Point estimates are returned by default; experimental nominal pointwise multiplier intervals require explicit opt-in. General bootstrap validity for the pooled estimator remains unestablished. Causal coverage requires both an appropriate sampling-distribution approximation and negligible remaining bias. Clustered and simultaneous inference are unsupported.</p>
+<p><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> is the preferred entry point from version 0.1.0.9002. The earlier <code><a href="reference/BC.GPSM.html">dr_gpsm()</a></code> name remains a fully compatible alias with the same arguments, defaults and calculations. Existing scripts and saved fitted objects remain supported. The frozen replication archives retain their original producing versions (0.1.0.9000 and 0.1.0.9001) and function name.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -129,7 +130,7 @@
 <span>  <span class="fl">0.03</span> <span class="op">*</span> <span class="va">age</span> <span class="op">-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">biomarker</span> <span class="op">+</span> <span class="fl">0.25</span> <span class="op">*</span> <span class="va">severity</span> <span class="op">-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">distance</span> <span class="op">+</span></span>
 <span>  <span class="fl">0.3</span> <span class="op">*</span> <span class="va">prior_tx</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="op">(</span><span class="va">clinic</span> <span class="op">==</span> <span class="st">"Urban"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  treatment_ref <span class="op">=</span> <span class="st">"A"</span>,</span>
@@ -156,7 +157,7 @@
 </h2>
 <p>Point estimates are the default. <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> never computes intervals implicitly. To study the stored-contribution multiplier procedure, explicitly opt in:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">experimental_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">experimental_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span>
 <span>  <span class="va">dat</span>, treatment <span class="op">=</span> <span class="fl">1</span>, treatment_ref <span class="op">=</span> <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">7</span>, outcome <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span>, folds <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  inference <span class="op">=</span> <span class="st">"experimental_multiplier"</span>, nboot <span class="op">=</span> <span class="fl">50</span>,</span>
@@ -201,9 +202,9 @@
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/gps_histogram.html">gps_histogram</a></span><span class="op">(</span><span class="va">gps_dat</span><span class="op">)</span></span></code></pre></div>
-<p>You can also ask <code><a href="reference/dr_gpsm.html">dr_gpsm()</a></code> to save this diagnostic plot:</p>
+<p>You can also ask <code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> to save this diagnostic plot:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  treatment_ref <span class="op">=</span> <span class="st">"A"</span>,</span>
@@ -281,7 +282,7 @@
 <div class="section level2">
 <h2 id="interpreting-output">Interpreting Output<a class="anchor" aria-label="anchor" href="#interpreting-output"></a>
 </h2>
-<p><code><a href="reference/dr_gpsm.html">dr_gpsm()</a></code> returns a fitted object of class <code>bcgpsm</code>. Standard methods provide the most common views:</p>
+<p><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> returns a fitted object of class <code>bcgpsm</code>. Standard methods provide the most common views:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>       <span class="co"># point estimates; experimental limits only after opt-in</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>     <span class="co"># sample, model, matching, and bootstrap settings</span></span>
@@ -315,7 +316,7 @@
 </tr></thead>
 <tbody>
 <tr>
-<td><code><a href="reference/dr_gpsm.html">dr_gpsm()</a></code></td>
+<td><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code></td>
 <td>Main estimator for cross-fitted GPS matching with optional outcome adjustment.</td>
 </tr>
 <tr>
@@ -352,7 +353,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/gps_matching.html">gps_matching()</a></code></td>
-<td>Lower-level matching engine used by <code><a href="reference/dr_gpsm.html">dr_gpsm()</a></code>.</td>
+<td>Lower-level matching engine used by <code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code>.</td>
 </tr>
 <tr>
 <td><code><a href="reference/build_contrast.html">build_contrast()</a></code></td>
@@ -379,7 +380,7 @@
 <li>Match observations across treatment groups.</li>
 <li>Estimate pairwise treatment effects using outcome predictions and donor residuals, then perturb the stored contributions with multiplier weights.</li>
 </ol>
-<p>The companion paper’s blockwise reference construction differs from the implemented pooled out-of-fold estimator. Its theorem does not transfer merely through the exact donor-reallocation identity. The manuscript distinguishes algebraic identities, assumptions, empirical evidence, and unresolved inference.</p>
+<p>The unpublished methodological manuscript permits full-sample matching under explicit stability conditions. Those conditions, including the stronger requirements for inference, have not been verified for the package’s pooled fold-specific predictions. The exact donor-reallocation identity alone does not establish sampling-distribution or bootstrap validity.</p>
 </div>
 <div class="section level2">
 <h2 id="troubleshooting">Troubleshooting<a class="anchor" aria-label="anchor" href="#troubleshooting"></a>

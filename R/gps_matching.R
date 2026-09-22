@@ -1,8 +1,8 @@
 #' GPS- or Covariate-matching ATE estimator (numeric-column interface)
 #'
-#' For cross-fitted estimation, use [dr_gpsm()]. This lower-level function does
+#' For cross-fitted estimation, use [BC.GPSM()]. This lower-level function does
 #' not construct out-of-fold predictions. Its stored-contribution bootstrap
-#' supplies nominal pointwise intervals; see [dr_gpsm()] for inference scope.
+#' supplies nominal pointwise intervals; see [BC.GPSM()] for inference scope.
 #' Equal-distance donors follow `RANN::nn2()` and the supplied row order;
 #' exact ties need not be invariant to row permutation.
 #'

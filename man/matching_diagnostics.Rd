@@ -57,7 +57,7 @@ Practical overlap diagnostics do not verify a uniform positivity assumption.
 set.seed(1)
 dat <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 25)),
                   x = rnorm(75), y = rnorm(75))
-fit <- dr_gpsm(dat, treatment = 1, treatment_ref = "A", covariate = 2,
+fit <- BC.GPSM(dat, treatment = 1, treatment_ref = "A", covariate = 2,
                outcome = 3, outcome_model = "lm", boot_weight = "exp",
                nboot = 20)
 design <- matching_design(fit)

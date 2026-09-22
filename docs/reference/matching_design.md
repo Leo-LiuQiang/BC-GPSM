@@ -16,7 +16,7 @@ matching_design(object)
 - object:
 
   A fitted `bcgpsm` object returned by
-  [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md).
+  [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md).
 
 ## Value
 

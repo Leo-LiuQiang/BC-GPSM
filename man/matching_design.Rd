@@ -7,7 +7,7 @@
 matching_design(object)
 }
 \arguments{
-\item{object}{A fitted \code{bcgpsm} object returned by \code{\link[=dr_gpsm]{dr_gpsm()}}.}
+\item{object}{A fitted \code{bcgpsm} object returned by \code{\link[=BC.GPSM]{BC.GPSM()}}.}
 }
 \value{
 A list with retained input \code{row_index}, \code{treatment}, \code{outcome}, and

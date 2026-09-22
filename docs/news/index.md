@@ -1,5 +1,25 @@
 # Changelog
 
+## BC.GPSM 0.1.0.9002
+
+- Introduce
+  [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  as the preferred entry point.
+  [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  remains a fully compatible exported alias of the same function, with
+  unchanged arguments, defaults, numerical calculations, warnings and
+  RNG behavior.
+- Preserve the chosen entry-point name in explicit and
+  namespace-qualified stored calls. Function-object
+  [`do.call()`](https://rdrr.io/r/base/do.call.html) calls keep the
+  compact legacy `dr_gpsm` label because the original alias cannot be
+  recovered.
+- Update current examples and reference documentation to the preferred
+  name. Frozen replication archives continue to use their producing
+  versions (0.1.0.9000 and 0.1.0.9001) and the original
+  [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  interface.
+
 ## BC.GPSM 0.1.0.9001
 
 Research revision: pooled matching with point estimation by default and
@@ -55,7 +75,7 @@ Historical development behavior below is superseded where noted in
   general validity of the pooled estimator’s nominal pointwise
   intervals. Fit displays expose that inference scope. Numerical
   defaults are unchanged.
-- [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+- [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
   now returns a backward-compatible fitted object of class `bcgpsm`. The
   original `estimate`, `ci_lower`, and `ci_upper` list components are
   unchanged.

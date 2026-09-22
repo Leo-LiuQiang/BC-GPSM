@@ -1,3 +1,15 @@
+# BC.GPSM 0.1.0.9002
+
+* Introduce `BC.GPSM()` as the preferred entry point. `dr_gpsm()` remains a
+  fully compatible exported alias of the same function, with unchanged
+  arguments, defaults, numerical calculations, warnings and RNG behavior.
+* Preserve the chosen entry-point name in explicit and namespace-qualified
+  stored calls. Function-object `do.call()` calls keep the compact legacy
+  `dr_gpsm` label because the original alias cannot be recovered.
+* Update current examples and reference documentation to the preferred name.
+  Frozen replication archives continue to use their producing versions
+  (0.1.0.9000 and 0.1.0.9001) and the original `dr_gpsm()` interface.
+
 # BC.GPSM 0.1.0.9001
 
 Research revision: pooled matching with point estimation by default and

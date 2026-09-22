@@ -5,6 +5,13 @@ including the standard R methods available for its fitted objects. The
 example uses simulated data with three treatment groups, six baseline
 covariates, and a continuous outcome.
 
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+is the preferred entry point in version 0.1.0.9002. The earlier
+[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+name remains an alias of the same function, so existing calls continue
+to work. Historical replication archives keep their producing package
+versions and original entry-point name.
+
 ``` r
 
 library(BC.GPSM)
@@ -61,7 +68,7 @@ head(dat)
 ## Fit the Main Estimator
 
 Use
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 for the cross-fitted estimator. In this example, treatment `A` is used
 as the reference group, so contrast labels such as `BvA` mean the
 estimated mean potential outcome under `B` minus the estimated mean
@@ -69,7 +76,7 @@ potential outcome under `A`.
 
 ``` r
 
-fit <- dr_gpsm(
+fit <- BC.GPSM(
   data = dat,
   treatment = 1,
   treatment_ref = "A",
@@ -98,7 +105,7 @@ summary(fit)
 #> BC.GPSM model summary
 #> 
 #> Call:
-#> dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7, 
+#> BC.GPSM(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7, 
 #>     outcome = 8, gps_model = "logit", outcome_model = "lm", folds = 5, 
 #>     inference = "none")
 #> 
@@ -138,7 +145,7 @@ procedure, explicitly opt in:
 
 ``` r
 
-experimental_fit <- dr_gpsm(
+experimental_fit <- BC.GPSM(
   dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
   outcome_model = "lm", folds = 5,
   inference = "experimental_multiplier", nboot = 50,
@@ -178,7 +185,7 @@ labels require explicit numeric 0/1 encoding.
 
 ## Work with the Fitted Object
 
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 returns an object with class `bcgpsm`. Standard R generics provide
 stable interfaces for extracting, reporting, and plotting the results:
 
@@ -314,9 +321,11 @@ they do not establish statistical validity. The intervals are nominal
 and pointwise. General variance and bootstrap validity for the
 implemented pooled estimator remain unestablished, and causal coverage
 requires a valid sampling approximation as well as negligible remaining
-bias. The companion paper’s blockwise theorem does not automatically
-cover this estimator. Clustered and simultaneous inference are
-unsupported.
+bias. The unpublished methodological manuscript permits full-sample
+matching under explicit stability conditions. Those conditions,
+including the stronger requirements for inference, have not been
+verified for the package’s pooled fold-specific predictions. Clustered
+and simultaneous inference are unsupported.
 
 ## Inspect the Actual Matching Design
 
@@ -526,7 +535,7 @@ weights.](drgpsm-workflow_files/figure-html/retained-balance-1.png)
 [`gps_pre_process()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_pre_process.md)
 can fit a full-sample diagnostic GPS model and add `gps_` and `loggps_`
 columns. These diagnostic scores are useful for visualizing overlap;
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 uses cross-fitted GPS values internally. To inspect the actual fitted
 coordinates, use `diagnostics$overlap_coordinates` above.
 
@@ -639,7 +648,7 @@ and model settings whenever results are shared.
 
 ## Common Input Errors
 
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 validates common problems before fitting the nuisance models:
 
 | Message mentions | Resolution |

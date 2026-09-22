@@ -1,7 +1,7 @@
 # Methods for BC.GPSM fitted objects
 
 Standard methods for the fitted object returned by
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md).
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md).
 The object remains a list with the backward-compatible components
 `estimate`, `ci_lower`, and `ci_upper`, while its `bcgpsm` class
 supplies concise printing, a structured summary, coefficient and
@@ -101,7 +101,7 @@ returns an object of class `summary.bcgpsm`.
 saved objects with intervals remain readable and are labeled
 experimental. Methods do not repeat the fit-time opt-in warning.
 Intervals are nominal and pointwise; see
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 for the unresolved pooled-estimator inference conditions.
 [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md)
 and
@@ -121,7 +121,7 @@ dat <- data.frame(
 dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
   dat$x1 + rnorm(n, sd = 0.5)
 
-fit <- dr_gpsm(
+fit <- BC.GPSM(
   data = dat, treatment = 1, treatment_ref = "A",
   covariate = 2:3, outcome = 4, outcome_model = 'lm'
 )
@@ -142,7 +142,7 @@ summary(fit)
 #> BC.GPSM model summary
 #> 
 #> Call:
-#> dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:3, 
+#> BC.GPSM(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:3, 
 #>     outcome = 4, outcome_model = "lm")
 #> 
 #> Analysis sample:

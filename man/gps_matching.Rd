@@ -72,9 +72,9 @@ distances, cross-arm reuse counts, and donor weights. Each target-arm
 observation contributes itself once, plus cross-arm reuse divided by M.
 }
 \description{
-For cross-fitted estimation, use \code{\link[=dr_gpsm]{dr_gpsm()}}. This lower-level function does
+For cross-fitted estimation, use \code{\link[=BC.GPSM]{BC.GPSM()}}. This lower-level function does
 not construct out-of-fold predictions. Its stored-contribution bootstrap
-supplies nominal pointwise intervals; see \code{\link[=dr_gpsm]{dr_gpsm()}} for inference scope.
+supplies nominal pointwise intervals; see \code{\link[=BC.GPSM]{BC.GPSM()}} for inference scope.
 Equal-distance donors follow \code{RANN::nn2()} and the supplied row order;
 exact ties need not be invariant to row permutation.
 }

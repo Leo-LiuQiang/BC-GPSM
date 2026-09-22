@@ -13,6 +13,14 @@ pooled estimator remains unestablished. Causal coverage requires both an
 appropriate sampling-distribution approximation and negligible remaining
 bias. Clustered and simultaneous inference are unsupported.
 
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+is the preferred entry point from version 0.1.0.9002. The earlier
+[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+name remains a fully compatible alias with the same arguments, defaults
+and calculations. Existing scripts and saved fitted objects remain
+supported. The frozen replication archives retain their original
+producing versions (0.1.0.9000 and 0.1.0.9001) and function name.
+
 ## Installation
 
 ``` r
@@ -81,7 +89,7 @@ dat$y <- 1 + 0.5 * (dat$trt == "B") + 1.0 * (dat$trt == "C") +
   0.03 * age - 0.4 * biomarker + 0.25 * severity - 0.2 * distance +
   0.3 * prior_tx + 0.2 * (clinic == "Urban") + rnorm(n)
 
-fit <- dr_gpsm(
+fit <- BC.GPSM(
   data = dat,
   treatment = 1,
   treatment_ref = "A",
@@ -124,7 +132,7 @@ procedure, explicitly opt in:
 
 ``` r
 
-experimental_fit <- dr_gpsm(
+experimental_fit <- BC.GPSM(
   dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
   outcome_model = "lm", folds = 5,
   inference = "experimental_multiplier", nboot = 50,
@@ -207,12 +215,12 @@ gps_histogram(gps_dat)
 ```
 
 You can also ask
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 to save this diagnostic plot:
 
 ``` r
 
-dr_gpsm(
+BC.GPSM(
   data = dat,
   treatment = 1,
   treatment_ref = "A",
@@ -267,7 +275,7 @@ balance_check_plot(
 
 ## Interpreting Output
 
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 returns a fitted object of class `bcgpsm`. Standard methods provide the
 most common views:
 
@@ -296,7 +304,7 @@ under treatment `A`.
 
 | Function | Purpose |
 |----|----|
-| [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md) | Main estimator for cross-fitted GPS matching with optional outcome adjustment. |
+| [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md) | Main estimator for cross-fitted GPS matching with optional outcome adjustment. |
 | [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html) | Concise and detailed reporting for a fitted `bcgpsm` object. |
 | [`coef()`](https://rdrr.io/r/stats/coef.html), [`confint()`](https://rdrr.io/r/stats/confint.html), [`nobs()`](https://rdrr.io/r/stats/nobs.html) | Standard numerical extractors for estimates, intervals, and sample size. |
 | [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) | One-row-per-contrast table for downstream reporting. |
@@ -304,7 +312,7 @@ under treatment `A`.
 | [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md) | Actual analysis rows, folds, OOF predictions, donor graph, distances, weights, and contributions. |
 | [`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md) | Overlap, balance, distance, and reuse summaries from the retained fit. |
 | [`gps_pre_process()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_pre_process.md) | Builds treatment factors, GPS columns, and log-GPS columns. |
-| [`gps_matching()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_matching.md) | Lower-level matching engine used by [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md). |
+| [`gps_matching()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_matching.md) | Lower-level matching engine used by [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md). |
 | [`build_contrast()`](https://leo-liuqiang.github.io/BC-GPSM/reference/build_contrast.md) | Creates all pairwise treatment-contrast matrices. |
 | [`gps_histogram()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_histogram.md) | Plots GPS distributions to inspect overlap. |
 | [`balance_check_plot()`](https://leo-liuqiang.github.io/BC-GPSM/reference/balance_check_plot.md) | Creates Love plots for covariate balance before and after matching. |
@@ -322,11 +330,12 @@ The workflow has four main steps:
     donor residuals, then perturb the stored contributions with
     multiplier weights.
 
-The companion paper’s blockwise reference construction differs from the
-implemented pooled out-of-fold estimator. Its theorem does not transfer
-merely through the exact donor-reallocation identity. The manuscript
-distinguishes algebraic identities, assumptions, empirical evidence, and
-unresolved inference.
+The unpublished methodological manuscript permits full-sample matching
+under explicit stability conditions. Those conditions, including the
+stronger requirements for inference, have not been verified for the
+package’s pooled fold-specific predictions. The exact donor-reallocation
+identity alone does not establish sampling-distribution or bootstrap
+validity.
 
 ## Troubleshooting
 
@@ -398,7 +407,8 @@ the fitted donor graph. Use `matching_design(fit)` and
 Fit BC.GPSM and work with the returned object through standard R
 methods.
 
-- [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+- [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
   : Bias-corrected GPS matching estimator
 - [`print(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   [`summary(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)

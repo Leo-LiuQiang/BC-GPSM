@@ -1,11 +1,11 @@
 # GPS- or Covariate-matching ATE estimator (numeric-column interface)
 
 For cross-fitted estimation, use
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md).
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md).
 This lower-level function does not construct out-of-fold predictions.
 Its stored-contribution bootstrap supplies nominal pointwise intervals;
 see
-[`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 for inference scope. Equal-distance donors follow
 [`RANN::nn2()`](https://jefferislab.github.io/RANN/reference/nn2.html)
 and the supplied row order; exact ties need not be invariant to row

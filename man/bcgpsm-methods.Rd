@@ -67,12 +67,12 @@ contain only contrast and estimate columns, and plots contain only points.
 The print methods return their input invisibly.
 Legacy saved objects with intervals remain readable and are labeled
 experimental. Methods do not repeat the fit-time opt-in warning.
-Intervals are nominal and pointwise; see \code{\link[=dr_gpsm]{dr_gpsm()}} for the unresolved
+Intervals are nominal and pointwise; see \code{\link[=BC.GPSM]{BC.GPSM()}} for the unresolved
 pooled-estimator inference conditions. \code{\link[=matching_design]{matching_design()}} and
 \code{\link[=matching_diagnostics]{matching_diagnostics()}} expose the fitted design and its diagnostics.
 }
 \description{
-Standard methods for the fitted object returned by \code{\link[=dr_gpsm]{dr_gpsm()}}. The object
+Standard methods for the fitted object returned by \code{\link[=BC.GPSM]{BC.GPSM()}}. The object
 remains a list with the backward-compatible components \code{estimate},
 \code{ci_lower}, and \code{ci_upper}, while its \code{bcgpsm} class supplies concise
 printing, a structured summary, coefficient and confidence-interval
@@ -89,7 +89,7 @@ dat <- data.frame(
 dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
   dat$x1 + rnorm(n, sd = 0.5)
 
-fit <- dr_gpsm(
+fit <- BC.GPSM(
   data = dat, treatment = 1, treatment_ref = "A",
   covariate = 2:3, outcome = 4, outcome_model = 'lm'
 )

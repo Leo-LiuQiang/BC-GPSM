@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,6 +82,11 @@
 (<code>BC-GPSM</code>), including the standard R methods available for
 its fitted objects. The example uses simulated data with three treatment
 groups, six baseline covariates, and a continuous outcome.</p>
+<p><code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> is the preferred entry point in version
+0.1.0.9002. The earlier <code><a href="../reference/BC.GPSM.html">dr_gpsm()</a></code> name remains an alias of
+the same function, so existing calls continue to work. Historical
+replication archives keep their producing package versions and original
+entry-point name.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://leo-liuqiang.github.io/BC-GPSM/">BC.GPSM</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -134,13 +139,13 @@ groups, six baseline covariates, and a continuous outcome.</p>
 <div class="section level2">
 <h2 id="fit-the-main-estimator">Fit the Main Estimator<a class="anchor" aria-label="anchor" href="#fit-the-main-estimator"></a>
 </h2>
-<p>Use <code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> for the cross-fitted estimator. In this
+<p>Use <code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> for the cross-fitted estimator. In this
 example, treatment <code>A</code> is used as the reference group, so
 contrast labels such as <code>BvA</code> mean the estimated mean
 potential outcome under <code>B</code> minus the estimated mean
 potential outcome under <code>A</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span>
 <span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
 <span>  treatment <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  treatment_ref <span class="op">=</span> <span class="st">"A"</span>,</span>
@@ -169,7 +174,7 @@ potential outcome under <code>A</code>.</p>
 <span><span class="co">#&gt; BC.GPSM model summary</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Call:</span></span>
-<span><span class="co">#&gt; dr_gpsm(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7, </span></span>
+<span><span class="co">#&gt; BC.GPSM(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:7, </span></span>
 <span><span class="co">#&gt;     outcome = 8, gps_model = "logit", outcome_model = "lm", folds = 5, </span></span>
 <span><span class="co">#&gt;     inference = "none")</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -205,7 +210,7 @@ experimental inference was explicitly requested.</p>
 computes intervals implicitly. To study the stored-contribution
 multiplier procedure, explicitly opt in:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">experimental_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dr_gpsm.html">dr_gpsm</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">experimental_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span>
 <span>  <span class="va">dat</span>, treatment <span class="op">=</span> <span class="fl">1</span>, treatment_ref <span class="op">=</span> <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">7</span>, outcome <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span>, folds <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  inference <span class="op">=</span> <span class="st">"experimental_multiplier"</span>, nboot <span class="op">=</span> <span class="fl">50</span>,</span>
@@ -246,7 +251,7 @@ matching. Other factor labels require explicit numeric 0/1 encoding.</p>
 <div class="section level2">
 <h2 id="work-with-the-fitted-object">Work with the Fitted Object<a class="anchor" aria-label="anchor" href="#work-with-the-fitted-object"></a>
 </h2>
-<p><code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> returns an object with class
+<p><code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> returns an object with class
 <code>bcgpsm</code>. Standard R generics provide stable interfaces for
 extracting, reporting, and plotting the results:</p>
 <table class="table">
@@ -399,9 +404,11 @@ they do not establish statistical validity. The intervals are nominal
 and pointwise. General variance and bootstrap validity for the
 implemented pooled estimator remain unestablished, and causal coverage
 requires a valid sampling approximation as well as negligible remaining
-bias. The companion paper’s blockwise theorem does not automatically
-cover this estimator. Clustered and simultaneous inference are
-unsupported.</p>
+bias. The unpublished methodological manuscript permits full-sample
+matching under explicit stability conditions. Those conditions,
+including the stronger requirements for inference, have not been
+verified for the package’s pooled fold-specific predictions. Clustered
+and simultaneous inference are unsupported.</p>
 </div>
 <div class="section level2">
 <h2 id="inspect-the-actual-matching-design">Inspect the Actual Matching Design<a class="anchor" aria-label="anchor" href="#inspect-the-actual-matching-design"></a>
@@ -604,7 +611,7 @@ adjustment or identification. Equal-distance donors follow the
 <p><code><a href="../reference/gps_pre_process.html">gps_pre_process()</a></code> can fit a full-sample diagnostic GPS
 model and add <code>gps_</code> and <code>loggps_</code> columns. These
 diagnostic scores are useful for visualizing overlap;
-<code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> uses cross-fitted GPS values internally. To
+<code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> uses cross-fitted GPS values internally. To
 inspect the actual fitted coordinates, use
 <code>diagnostics$overlap_coordinates</code> above.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -704,7 +711,7 @@ versions and model settings whenever results are shared.</p>
 <div class="section level2">
 <h2 id="common-input-errors">Common Input Errors<a class="anchor" aria-label="anchor" href="#common-input-errors"></a>
 </h2>
-<p><code><a href="../reference/dr_gpsm.html">dr_gpsm()</a></code> validates common problems before fitting the
+<p><code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> validates common problems before fitting the
 nuisance models:</p>
 <table class="table">
 <colgroup>

@@ -21,15 +21,13 @@ the standard R methods available for its fitted objects. The example uses
 simulated data with three treatment groups, six baseline covariates, and a
 continuous outcome.
 
+`BC.GPSM()` is the preferred entry point in version 0.1.0.9002. The earlier
+`dr_gpsm()` name remains an alias of the same function, so existing calls
+continue to work. Historical replication archives keep their producing
+package versions and original entry-point name.
+
 ```{r setup, include=FALSE}
-if (identical(tolower(Sys.getenv("IN_PKGDOWN")), "true")) {
-  r_dir <- if (dir.exists("R")) "R" else file.path("..", "R")
-  if (dir.exists(r_dir)) {
-    invisible(lapply(list.files(r_dir, pattern = "[.]R$", full.names = TRUE), source))
-  }
-} else {
-  library(BC.GPSM)
-}
+library(BC.GPSM)
 ```
 
 ```{r load-package, eval=FALSE}
@@ -78,13 +76,13 @@ head(dat)
 
 ## Fit the Main Estimator
 
-Use `dr_gpsm()` for the cross-fitted estimator. In this example, treatment
+Use `BC.GPSM()` for the cross-fitted estimator. In this example, treatment
 `A` is used as the reference group, so contrast labels such as `BvA` mean
 the estimated mean potential outcome under `B` minus the estimated mean
 potential outcome under `A`.
 
 ```{r fit-dr-gpsm}
-fit <- dr_gpsm(
+fit <- BC.GPSM(
   data = dat,
   treatment = 1,
   treatment_ref = "A",
@@ -111,7 +109,7 @@ Point estimates are the default. `confint()` never computes intervals implicitly
 To study the stored-contribution multiplier procedure, explicitly opt in:
 
 ```{r experimental-inference}
-experimental_fit <- dr_gpsm(
+experimental_fit <- BC.GPSM(
   dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
   outcome_model = "lm", folds = 5,
   inference = "experimental_multiplier", nboot = 50,
@@ -142,7 +140,7 @@ fitting and matching. Other factor labels require explicit numeric 0/1 encoding.
 
 ## Work with the Fitted Object
 
-`dr_gpsm()` returns an object with class `bcgpsm`. Standard R generics provide
+`BC.GPSM()` returns an object with class `bcgpsm`. Standard R generics provide
 stable interfaces for extracting, reporting, and plotting the results:
 
 | Operation | Result |
@@ -194,8 +192,10 @@ counts reduce Monte Carlo error in interval endpoints; they do not establish
 statistical validity. The intervals are nominal and pointwise. General variance
 and bootstrap validity for the implemented pooled estimator remain unestablished,
 and causal coverage requires a valid sampling approximation as well as negligible
-remaining bias. The companion paper's blockwise theorem does not automatically
-cover this estimator. Clustered and simultaneous inference are unsupported.
+remaining bias. The unpublished methodological manuscript permits full-sample
+matching under explicit stability conditions. Those conditions, including the
+stronger requirements for inference, have not been verified for the package's
+pooled fold-specific predictions. Clustered and simultaneous inference are unsupported.
 
 ## Inspect the Actual Matching Design
 
@@ -240,7 +240,7 @@ ggplot2::ggplot(diagnostics$balance_max,
 
 `gps_pre_process()` can fit a full-sample diagnostic GPS model and add `gps_`
 and `loggps_` columns. These diagnostic scores are useful for visualizing
-overlap; `dr_gpsm()` uses cross-fitted GPS values internally. To inspect the
+overlap; `BC.GPSM()` uses cross-fitted GPS values internally. To inspect the
 actual fitted coordinates, use `diagnostics$overlap_coordinates` above.
 
 ```{r gps-diagnostic, fig.alt="Overlaid generalized propensity score histograms for treatment groups A, B, and C."}
@@ -333,7 +333,7 @@ settings whenever results are shared.
 
 ## Common Input Errors
 
-`dr_gpsm()` validates common problems before fitting the nuisance models:
+`BC.GPSM()` validates common problems before fitting the nuisance models:
 
 | Message mentions | Resolution |
 |:--|:--|

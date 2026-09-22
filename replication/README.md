@@ -73,6 +73,14 @@ Rscript replication/render.R input_root=bundled output_root=runs/presentation
 
 For a new full run, supply its output directory instead of `bundled`. The renderer records explicit input paths/hashes and keeps historical/current evidence separate. The public distribution is numerical source and evidence; journal manuscript files and unpublished companion text are not included.
 
+The outcome-adjustment comparison can also be re-tabulated with **Python 3.11 or later** from the prepared public evidence, without R, fitting or downloads:
+
+```sh
+python3 replication/compare_adjustments.py --output runs/adjustments
+```
+
+This verifies the pinned public manifest and both input CSV checksums, then writes `CURRENT_ADJUSTMENT_COMPARISON.csv`, `adjustment_vs_unadjusted_table.tex` and a provenance record. The table compares zero adjustment with fitted linear adjustment in all five 150-dataset cells; “Zero” means genuinely zero adjustment, not the historical intercept-only alias. The CSV additionally retains intercept, oracle-outcome, AIPW and regression-only summaries, with no intervals for the latter two. Coverage MCSE uses dataset-level averages of contrast indicators. Its zero value under complete observed coverage does not imply certainty. Use `--evidence-root /path/to/prepared/replication` for a relocated public evidence tree. Existing conflicting outputs are refused. These are re-tabulations of the released study, not newly simulated evidence or proof of interval validity.
+
 The deterministic six-observation identity check is also executable after the reviewer run:
 
 ```sh

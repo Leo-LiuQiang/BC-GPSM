@@ -5,7 +5,8 @@
 Fit BC.GPSM and work with the returned object through standard R
 methods.
 
-- [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/dr_gpsm.md)
+- [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  [`dr_gpsm()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
   : Bias-corrected GPS matching estimator
 - [`print(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   [`summary(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)

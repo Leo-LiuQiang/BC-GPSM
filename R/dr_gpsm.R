@@ -7,15 +7,25 @@
 #' GBM, GAM, XGBoost, and ranger. Flexible learners require optional packages.
 #'
 #' @details
+#' `BC.GPSM()` is the preferred entry point from version 0.1.0.9002.
+#' `dr_gpsm()` is a fully compatible alias: both names refer to the same
+#' function, with identical arguments, defaults, and computational behavior.
+#' Saved fitted objects and calls using the earlier name remain supported.
+#' Explicit calls retain the entry-point name in the stored call. A function
+#' object passed to `do.call()` does not identify which alias supplied it;
+#' those calls retain the compact legacy label `dr_gpsm`.
+#'
 #' Choose `outcome_model` explicitly. `"intercept"` uses each training arm's
 #' mean separately within each fold; its augmentation need not cancel across
 #' folds. `"unadjusted"` sets all outcome predictions to zero and gives plain
 #' matching on the selected coordinates. `"none"` is a deprecated alias for
 #' `"intercept"`, with a warning. Other choices fit covariate outcome models.
 #'
-#' The pooled out-of-fold estimator differs from the companion method's
-#' blockwise reference construction. General variance and bootstrap validity
-#' remain unestablished. `inference = "experimental_multiplier"` emits a
+#' The unpublished methodological manuscript permits full-sample matching
+#' under explicit stability conditions. Those conditions, including the
+#' stronger requirements for inference, have not been verified for this
+#' implementation's pooled fold-specific predictions. General variance and
+#' bootstrap validity remain unestablished. `inference = "experimental_multiplier"` emits a
 #' warning and computes nominal pointwise 95 percent intervals from centered
 #' multipliers on frozen contributions. An exact donor-reallocation identity,
 #' conditional multiplier variance, or bias control alone does not establish
@@ -123,7 +133,7 @@
 #' dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
 #'   dat$x1 + rnorm(n, sd = 0.5)
 #'
-#' fit <- dr_gpsm(
+#' fit <- BC.GPSM(
 #'   data = dat,
 #'   treatment = 1,
 #'   treatment_ref = "A",
@@ -136,7 +146,7 @@
 #' )
 #'
 #' fit$estimate
-dr_gpsm <- function(data,
+BC.GPSM <- function(data,
                     treatment,
                     treatment_ref = NULL,
                     covariate,
@@ -179,7 +189,13 @@ dr_gpsm <- function(data,
   fit_call <- match.call()
   # `do.call()` can embed the entire function and data object in `match.call()`.
   # Retain a readable, compact call; the analysis design is stored separately.
-  fit_call[[1L]] <- quote(dr_gpsm)
+  call_head <- fit_call[[1L]]
+  if (is.call(call_head) && length(call_head) == 3L &&
+      is.symbol(call_head[[1L]]) && as.character(call_head[[1L]]) %in% c("::", ":::")) {
+    call_head <- call_head[[3L]]
+  }
+  fit_call[[1L]] <- if (is.symbol(call_head) &&
+    as.character(call_head) %in% c("BC.GPSM", "dr_gpsm")) call_head else quote(dr_gpsm)
   if (!is.symbol(fit_call$data)) fit_call$data <- quote(data)
 
   ## -- helpers --
@@ -1139,3 +1155,7 @@ dr_gpsm <- function(data,
     design = design
   )
 }
+
+#' @rdname BC.GPSM
+#' @export
+dr_gpsm <- BC.GPSM

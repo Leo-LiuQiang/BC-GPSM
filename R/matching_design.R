@@ -4,7 +4,7 @@
 #' fitting. No model or match is recomputed. The original three result-list
 #' components are preserved; the design is stored as an attribute.
 #'
-#' @param object A fitted `bcgpsm` object returned by [dr_gpsm()].
+#' @param object A fitted `bcgpsm` object returned by [BC.GPSM()].
 #'
 #' @return A list with retained input `row_index`, `treatment`, `outcome`, and
 #' `covariates`; evaluation `fold_id`; `probabilities_raw` and `probabilities`
@@ -102,7 +102,7 @@ matching_design <- function(object) {
 #' set.seed(1)
 #' dat <- data.frame(trt = factor(rep(c("A", "B", "C"), each = 25)),
 #'                   x = rnorm(75), y = rnorm(75))
-#' fit <- dr_gpsm(dat, treatment = 1, treatment_ref = "A", covariate = 2,
+#' fit <- BC.GPSM(dat, treatment = 1, treatment_ref = "A", covariate = 2,
 #'                outcome = 3, outcome_model = "lm", boot_weight = "exp",
 #'                nboot = 20)
 #' design <- matching_design(fit)

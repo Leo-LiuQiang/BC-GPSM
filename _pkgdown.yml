@@ -58,7 +58,7 @@ reference:
 - title: Estimation and fitted objects
   desc: Fit BC.GPSM and work with the returned object through standard R methods.
   contents:
-  - dr_gpsm
+  - BC.GPSM
   - bcgpsm-methods
 - title: Diagnostics
   desc: Inspect the retained matching design, overlap, balance, distances, and donor reuse.
