@@ -125,6 +125,30 @@
   )
 }
 
+# Class probabilities from a multi:softprob booster as an n x K matrix (one row
+# per observation). xgboost < 3 returns them as one vector, observation by
+# observation; xgboost >= 3 already returns the n x K matrix, which must not be
+# reshaped again (doing so scrambles the rows).
+.drgpsm_xgboost_prob_rows <- function(pred, n, K) {
+  if (length(dim(pred)) == 2L) {
+    pred <- unname(as.matrix(pred))
+    if (nrow(pred) != n || ncol(pred) != K) {
+      stop(sprintf(
+        "XGBoost GPS: expected a %d x %d probability matrix, got %d x %d.",
+        n, K, nrow(pred), ncol(pred)
+      ))
+    }
+    return(pred)
+  }
+  if (length(pred) != n * K) {
+    stop(sprintf(
+      "XGBoost GPS: expected %d predicted probabilities (%d rows x %d classes), got %d.",
+      n * K, n, K, length(pred)
+    ))
+  }
+  matrix(pred, nrow = n, ncol = K, byrow = TRUE)
+}
+
 .drgpsm_fit_xgboost_gps <- function(train_df, eval_df, t_name, x_names,
                                     tr_levels, params = NULL, seed = 12345) {
   .drgpsm_require_optional("xgboost", "gps_model='xgboost'")
@@ -145,7 +169,7 @@
   )
 
   pred <- stats::predict(fit, newdata = xgboost::xgb.DMatrix(data = eval_x))
-  pred <- matrix(pred, ncol = length(tr_levels), byrow = TRUE)
+  pred <- .drgpsm_xgboost_prob_rows(pred, nrow(eval_x), length(tr_levels))
   colnames(pred) <- tr_levels
   .drgpsm_prob_matrix(pred, tr_levels, "XGBoost GPS")
 }

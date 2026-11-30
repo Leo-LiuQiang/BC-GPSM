@@ -32,9 +32,11 @@ representativeness of the target population.
 
 \code{multiplier$conditional_sd} is exactly
 \eqn{\sqrt{\sum_i (g_i-\bar g)^2}/n} for a stored contrast's contributions
-\eqn{g_i}, for both exponential and multinomial centered weights. It is
-conditional variation of frozen contributions, not a validated sampling
-standard error; it is available without requesting experimental intervals.
+\eqn{g_i}. For the within-fold estimator \eqn{\bar g} is the mean of the
+observation's own fold, which gives the multiplier standard error of that
+estimator; for pooled matching it is the overall mean, and the value is
+conditional variation of frozen contributions rather than a validated
+sampling standard error. It is available without requesting intervals.
 
 A coordinate is flagged near-constant when its positive sample SD is at most
 \code{sqrt(.Machine$double.eps) * max(1, max(abs(x)))}; nonzero scaling is unchanged.

@@ -6,10 +6,7 @@ This lower-level function does not construct out-of-fold predictions.
 Its stored-contribution bootstrap supplies nominal pointwise intervals;
 see
 [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
-for inference scope. Equal-distance donors follow
-[`RANN::nn2()`](https://jefferislab.github.io/RANN/reference/nn2.html)
-and the supplied row order; exact ties need not be invariant to row
-permutation.
+for inference scope.
 
 ## Usage
 
@@ -31,7 +28,11 @@ gps_matching(
   do_boot = FALSE,
   boot_weight = c("exp", "multinom"),
   return_design = FALSE,
-  bootstrap_seed = 12345
+  bootstrap_seed = 12345,
+  fold_id = NULL,
+  coordinates = NULL,
+  scale_coordinates = TRUE,
+  ties = c("rann", "first")
 )
 ```
 
@@ -113,6 +114,35 @@ gps_matching(
   Nonnegative integer seed (default 12345); NULL continues the caller's
   stream. Caller RNG state is restored on return or error.
 
+- fold_id:
+
+  Optional integer fold labels, one per row of `data`. When supplied,
+  donors are selected only from the recipient's own fold; every fold
+  must contain at least `match_ratio` observations of every arm that has
+  recipients in that fold. `NULL` (default) matches over the whole
+  sample.
+
+- coordinates:
+
+  Optional numeric matrix of GPS matching coordinates with one row per
+  row of `data`. `NULL` (default) reads the `loggps_*` columns. Used
+  only when `match_on = "gps"`.
+
+- scale_coordinates:
+
+  Logical; standardize GPS coordinates before matching (default `TRUE`,
+  the pre-0.2.0 behavior). The within-fold estimator of
+  [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  uses `FALSE`.
+
+- ties:
+
+  `"rann"` (default) keeps
+  [`RANN::nn2()`](https://jefferislab.github.io/RANN/reference/nn2.html)
+  ordering among equal distances; `"first"` selects equal-distance
+  donors by the lowest row index, which makes the selection independent
+  of the search tree.
+
 ## Value
 
 A list with `estimate`, `ci_lower`, and `ci_upper`; optionally `tau` and
@@ -121,6 +151,19 @@ A list with `estimate`, `ci_lower`, and `ci_upper`; optionally `tau` and
 indices, distances, cross-arm reuse counts, and donor weights. Each
 target-arm observation contributes itself once, plus cross-arm reuse
 divided by M.
+
+## Details
+
+By default donors come from the whole sample, GPS coordinates are
+standardized, and equal-distance donors follow
+[`RANN::nn2()`](https://jefferislab.github.io/RANN/reference/nn2.html)
+and the supplied row order (the pre-0.2.0 behavior). Supplying `fold_id`
+restricts every observation's donors to its own fold, as in the
+within-fold estimator of
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md).
+`coordinates` supplies the matching coordinates directly,
+`scale_coordinates = FALSE` matches on them unscaled, and
+`ties = "first"` resolves equal distances by the lowest row index.
 
 ## Examples
 

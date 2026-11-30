@@ -39,10 +39,12 @@ This differs from the pairwise within-arm denominator. Normalized
 weights do not imply representativeness of the target population.
 
 `multiplier$conditional_sd` is exactly \\\sqrt{\sum_i (g_i-\bar
-g)^2}/n\\ for a stored contrast's contributions \\g_i\\, for both
-exponential and multinomial centered weights. It is conditional
-variation of frozen contributions, not a validated sampling standard
-error; it is available without requesting experimental intervals.
+g)^2}/n\\ for a stored contrast's contributions \\g_i\\. For the
+within-fold estimator \\\bar g\\ is the mean of the observation's own
+fold, which gives the multiplier standard error of that estimator; for
+pooled matching it is the overall mean, and the value is conditional
+variation of frozen contributions rather than a validated sampling
+standard error. It is available without requesting intervals.
 
 A coordinate is flagged near-constant when its positive sample SD is at
 most `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`; nonzero scaling
@@ -74,18 +76,18 @@ fit <- BC.GPSM(dat, treatment = 1, treatment_ref = "A", covariate = 2,
                nboot = 20)
 design <- matching_design(fit)
 head(design$fold_id)
-#> [1] 5 5 2 5 5 2
+#> [1] 2 1 2 2 2 2
 matching_diagnostics(fit)$reuse_summary
 #>   target donors total_weight maximum_reuse_weight q95_reuse_weight
-#> 1      A     25           75                    7              6.8
-#> 2      B     25           75                   10              6.6
-#> 3      C     25           75                   10              7.0
+#> 1      A     25           75                    8              5.8
+#> 2      B     25           75                   10              7.0
+#> 3      C     25           75                    8              6.8
 #>   q99_reuse_weight effective_sample_size top_one_percent_weight_share
-#> 1             7.00              18.44262                   0.09333333
-#> 2             9.28              16.69139                   0.13333333
-#> 3             9.28              16.49560                   0.13333333
+#> 1             7.52              17.85714                    0.1066667
+#> 2             9.28              15.93484                    0.1333333
+#> 3             7.76              17.52336                    0.1066667
 matching_diagnostics(fit)$balance_max
-#>   covariate sample   abs_smd
-#> 1         x  After 0.1772336
-#> 2         x Before 0.1629802
+#>   covariate sample    abs_smd
+#> 1         x  After 0.07990544
+#> 2         x Before 0.16298018
 ```

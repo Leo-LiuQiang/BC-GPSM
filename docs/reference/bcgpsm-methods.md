@@ -61,9 +61,9 @@ plot(
 
 - level:
 
-  Confidence level. Fitted objects currently store the 95 percent
-  intervals computed during fitting, so only `level = 0.95` is
-  supported.
+  Confidence level. Fitted objects store the intervals computed during
+  fitting, so `level` must equal the fitted `level` (0.95 by default);
+  refit with another `level` to change it.
 
 - row.names, optional:
 
@@ -87,22 +87,24 @@ plot(
 
 [`coef()`](https://rdrr.io/r/stats/coef.html) returns the named pairwise
 treatment-effect estimates.
-[`confint()`](https://rdrr.io/r/stats/confint.html) returns stored
-experimental limits, and errors for point-only objects; it never
-computes intervals implicitly. Point-only data frames contain only
-contrast and estimate columns, and plots contain only points.
+[`confint()`](https://rdrr.io/r/stats/confint.html) returns the stored
+interval limits, and errors for point-only objects; it never computes
+intervals implicitly. Point-only data frames contain only contrast and
+estimate columns, and plots contain only points.
 [`nobs()`](https://rdrr.io/r/stats/nobs.html) returns the number of
 observations retained for analysis.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) returns
 one row per contrast. [`summary()`](https://rdrr.io/r/base/summary.html)
 returns an object of class `summary.bcgpsm`.
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) returns a
-`ggplot2` object. The print methods return their input invisibly. Legacy
-saved objects with intervals remain readable and are labeled
-experimental. Methods do not repeat the fit-time opt-in warning.
-Intervals are nominal and pointwise; see
+`ggplot2` object. The print methods return their input invisibly.
+Intervals of the within-fold estimator are fold-centered multiplier
+intervals; those of pooled matching, and of objects saved before 0.2.0,
+are labeled experimental. See
 [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
-for the unresolved pooled-estimator inference conditions.
+for their scope and
+[`bias_aware_interval()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
+for bias-aware widening.
 [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md)
 and
 [`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md)
@@ -123,50 +125,57 @@ dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
 
 fit <- BC.GPSM(
   data = dat, treatment = 1, treatment_ref = "A",
-  covariate = 2:3, outcome = 4, outcome_model = 'lm'
+  covariate = 2:3, outcome = 4, outcome_model = 'lm', nboot = 199
 )
 fit
 #> BC.GPSM fitted object
 #> Observations: 75
 #> Treatments:  A, B, C
-#> GPS reference: A
+#> Contrast reference: A
+#> Log-ratio reference: C
+#> Matching: within each of 2 cross-fitting folds
 #> 
-#> Pairwise treatment contrasts (point estimates only):
-#>  contrast estimate
-#>       BvA   0.5155
-#>       CvA   0.8850
-#>       CvB   0.3695
+#> Pairwise treatment contrasts (fold-centered multiplier 95% intervals):
+#>  contrast estimate ci_lower ci_upper
+#>       BvA   0.5544  0.17892   0.8909
+#>       CvA   0.8631  0.56990   1.1636
+#>       CvB   0.3088  0.04011   0.6895
 #> 
-#> Point estimates only; experimental multiplier inference was not requested.
+#> Fold-centered multiplier intervals for the within-fold estimator; valid when the remaining matching bias is negligible. bias_aware_interval() widens them for a stated bias bound.
 summary(fit)
 #> BC.GPSM model summary
 #> 
 #> Call:
 #> BC.GPSM(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:3, 
-#>     outcome = 4, outcome_model = "lm")
+#>     outcome = 4, outcome_model = "lm", nboot = 199)
 #> 
 #> Analysis sample:
 #>   Observations: 75
 #>   Treatment arms: A = 25, B = 25, C = 25
-#>   GPS reference: A
+#>   Contrast reference: A
 #> 
 #> Estimator settings:
 #>   GPS / outcome models: logit / lm
-#>   Cross-fitting folds: 5
-#>   Matching: gps, ratio = 1
-#>   Inference: none (point estimates only)
+#>   Cross-fitting folds: 2 (random)
+#>   Matching: gps, ratio = 1, within evaluation folds
+#>   Log-ratio reference: C
+#>   Fold-centered multiplier bootstrap: 199 exp draws, level 0.95
 #> 
 #> Pairwise treatment contrasts:
-#>  contrast estimate
-#>       BvA   0.5155
-#>       CvA   0.8850
-#>       CvB   0.3695
+#>  contrast estimate ci_lower ci_upper
+#>       BvA   0.5544  0.17892   0.8909
+#>       CvA   0.8631  0.56990   1.1636
+#>       CvB   0.3088  0.04011   0.6895
 #> 
-#> Point estimates only; experimental multiplier inference was not requested.
+#> Fold-centered multiplier intervals for the within-fold estimator; valid when the remaining matching bias is negligible. bias_aware_interval() widens them for a stated bias bound.
 coef(fit)
 #>       BvA       CvA       CvB 
-#> 0.5154682 0.8850127 0.3695445 
-# confint(fit) errors because no experimental intervals were requested.
+#> 0.5543520 0.8631363 0.3087843 
+confint(fit)
+#>          2.5 %    97.5 %
+#> BvA 0.17892198 0.8908971
+#> CvA 0.56989696 1.1636334
+#> CvB 0.04010944 0.6894601
 plot(fit)
 
 ```

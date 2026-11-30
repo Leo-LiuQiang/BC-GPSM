@@ -8,9 +8,12 @@
 #'
 #' @return A list with retained input `row_index`, `treatment`, `outcome`, and
 #' `covariates`; evaluation `fold_id`; `probabilities_raw` and `probabilities`
-#' (observations by treatments); `loggps_raw` and capped `loggps` (observations
-#' by nonreference treatments); `outcome_predictions` (treatments by observations);
-#' and the actual scaled/whitened matching `coordinates`.
+#' (observations by treatments); `loggps_raw` and `loggps` (observations by
+#' log-ratio coordinates, labelled in `coordinate_labels` against
+#' `coordinate_reference`; `loggps` is capped only for pooled matching);
+#' `outcome_predictions` (treatments by observations); `matching_scope`; and
+#' the actual matching `coordinates` (unscaled for within-fold matching,
+#' scaled or whitened for pooled matching).
 #' `matches` and `distances` are lists by target treatment, each an observations
 #' by donors matrix. Indices refer to retained rows; use `row_index` to map them
 #' to the input. Target-arm observations store their own index and distance zero
@@ -29,9 +32,11 @@
 #' @details
 #' Saving the fitted object also saves its retained analysis variables and
 #' observation-level design. Older objects without a stored design must be
-#' refitted to use this accessor. Equal-distance donor selection follows
-#' `RANN::nn2()` on the supplied row order; exact ties need not be invariant to
-#' reordering. Inspect the stored graph when ties matter.
+#' refitted to use this accessor. Within-fold matching selects every donor from
+#' the recipient's own fold and resolves equal distances by the lowest row
+#' index. Pooled matching follows `RANN::nn2()` on the supplied row order, so
+#' its exact ties need not be invariant to reordering. Inspect the stored graph
+#' when ties matter.
 #'
 #' @export
 matching_design <- function(object) {
@@ -77,9 +82,11 @@ matching_design <- function(object) {
 #'
 #' `multiplier$conditional_sd` is exactly
 #' \eqn{\sqrt{\sum_i (g_i-\bar g)^2}/n} for a stored contrast's contributions
-#' \eqn{g_i}, for both exponential and multinomial centered weights. It is
-#' conditional variation of frozen contributions, not a validated sampling
-#' standard error; it is available without requesting experimental intervals.
+#' \eqn{g_i}. For the within-fold estimator \eqn{\bar g} is the mean of the
+#' observation's own fold, which gives the multiplier standard error of that
+#' estimator; for pooled matching it is the overall mean, and the value is
+#' conditional variation of frozen contributions rather than a validated
+#' sampling standard error. It is available without requesting intervals.
 #'
 #' A coordinate is flagged near-constant when its positive sample SD is at most
 #' `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`; nonzero scaling is unchanged.
@@ -154,10 +161,15 @@ matching_diagnostics <- function(object) {
     }))
   }))
   attr(target_balance, "denominator") <- "Unweighted pooled-target sample standard deviation, fixed before matching."
+  within_fold <- identical(d$matching_scope, "fold")
+  conditional_sd <- if (within_fold) {
+    sqrt(rowSums(.bcgpsm_fold_centred_phi(d$tau, d$fold_id)^2))
+  } else .bcgpsm_multiplier_sd(d$tau)
   multiplier <- data.frame(contrast = rownames(d$tau),
-                           conditional_sd = unname(.bcgpsm_multiplier_sd(d$tau)),
-                           distribution = "exp or multinom",
-                           scope = "Exact conditional variation of frozen contributions; not a validated sampling standard error.")
+                           conditional_sd = unname(conditional_sd),
+                           distribution = if (within_fold) "exp or normal" else "exp or multinom",
+                           scope = if (within_fold) "Conditional SD of the fold-centered contributions (the multiplier standard error of the within-fold estimator)." else
+                             "Exact conditional variation of frozen contributions; not a validated sampling standard error.")
   probability <- do.call(rbind, lapply(seq_along(lev), function(k) {
     z <- d$probabilities[, k]
     data.frame(treatment = lev[k], minimum = min(z),
@@ -169,7 +181,8 @@ matching_diagnostics <- function(object) {
                proportion_floor_applied = mean(d$clipping$probability_floor_applied[, k]))
   }))
   overlap <- do.call(rbind, lapply(seq_len(ncol(d$loggps)), function(k) {
-    data.frame(coordinate = paste(lev[k + 1L], "vs", lev[1L]),
+    label <- if (!is.null(d$coordinate_labels)) d$coordinate_labels[k] else paste(lev[k + 1L], "vs", lev[1L])
+    data.frame(coordinate = label,
                observed_arm = as.character(d$treatment), value = d$loggps[, k])
   }))
   distances <- do.call(rbind, lapply(lev, function(t) {

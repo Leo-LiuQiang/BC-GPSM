@@ -15,7 +15,7 @@ extraction, and a treatment-contrast forest plot."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,8 +115,9 @@ methods.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>Confidence level. Fitted objects currently store the 95 percent
-intervals computed during fitting, so only <code>level = 0.95</code> is supported.</p></dd>
+<dd><p>Confidence level. Fitted objects store the intervals computed
+during fitting, so <code>level</code> must equal the fitted <code>level</code> (0.95 by
+default); refit with another <code>level</code> to change it.</p></dd>
 
 
 <dt id="arg-row-names-optional">row.names, optional<a class="anchor" aria-label="anchor" href="#arg-row-names-optional"></a></dt>
@@ -138,7 +139,7 @@ intervals computed during fitting, so only <code>level = 0.95</code> is supporte
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns the named pairwise treatment-effect estimates.
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns stored experimental limits, and errors for point-only
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns the stored interval limits, and errors for point-only
 objects; it never computes intervals implicitly. Point-only data frames
 contain only contrast and estimate columns, and plots contain only points.
 <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> returns the number of observations retained for analysis.
@@ -146,10 +147,10 @@ contain only contrast and estimate columns, and plots contain only points.
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns an object of class <code>summary.bcgpsm</code>.
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> returns a <code>ggplot2</code> object.
 The print methods return their input invisibly.
-Legacy saved objects with intervals remain readable and are labeled
-experimental. Methods do not repeat the fit-time opt-in warning.
-Intervals are nominal and pointwise; see <code><a href="BC.GPSM.html">BC.GPSM()</a></code> for the unresolved
-pooled-estimator inference conditions. <code><a href="matching_design.html">matching_design()</a></code> and
+Intervals of the within-fold estimator are fold-centered multiplier
+intervals; those of pooled matching, and of objects saved before 0.2.0,
+are labeled experimental. See <code><a href="BC.GPSM.html">BC.GPSM()</a></code> for their scope and
+<code><a href="bias-aware.html">bias_aware_interval()</a></code> for bias-aware widening. <code><a href="matching_design.html">matching_design()</a></code> and
 <code><a href="matching_diagnostics.html">matching_diagnostics()</a></code> expose the fitted design and its diagnostics.</p>
     </div>
 
@@ -167,50 +168,57 @@ pooled-estimator inference conditions. <code><a href="matching_design.html">matc
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  data <span class="op">=</span> <span class="va">dat</span>, treatment <span class="op">=</span> <span class="fl">1</span>, treatment_ref <span class="op">=</span> <span class="st">"A"</span>,</span></span>
-<span class="r-in"><span>  covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">3</span>, outcome <span class="op">=</span> <span class="fl">4</span>, outcome_model <span class="op">=</span> <span class="st">'lm'</span></span></span>
+<span class="r-in"><span>  covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">3</span>, outcome <span class="op">=</span> <span class="fl">4</span>, outcome_model <span class="op">=</span> <span class="st">'lm'</span>, nboot <span class="op">=</span> <span class="fl">199</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BC.GPSM fitted object</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 75</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatments:  A, B, C</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> GPS reference: A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Contrast reference: A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Log-ratio reference: C</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Matching: within each of 2 cross-fitting folds</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise treatment contrasts (point estimates only):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.5155</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.8850</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.3695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise treatment contrasts (fold-centered multiplier 95% intervals):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate ci_lower ci_upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.5544  0.17892   0.8909</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.8631  0.56990   1.1636</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.3088  0.04011   0.6895</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Point estimates only; experimental multiplier inference was not requested.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Fold-centered multiplier intervals for the within-fold estimator; valid when the remaining matching bias is negligible. bias_aware_interval() widens them for a stated bias bound.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BC.GPSM model summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BC.GPSM(data = dat, treatment = 1, treatment_ref = "A", covariate = 2:3, </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     outcome = 4, outcome_model = "lm")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     outcome = 4, outcome_model = "lm", nboot = 199)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis sample:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 75</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Treatment arms: A = 25, B = 25, C = 25</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   GPS reference: A</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Contrast reference: A</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator settings:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GPS / outcome models: logit / lm</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Cross-fitting folds: 5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Matching: gps, ratio = 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Inference: none (point estimates only)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Cross-fitting folds: 2 (random)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Matching: gps, ratio = 1, within evaluation folds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Log-ratio reference: C</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Fold-centered multiplier bootstrap: 199 exp draws, level 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise treatment contrasts:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.5155</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.8850</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.3695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  contrast estimate ci_lower ci_upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       BvA   0.5544  0.17892   0.8909</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvA   0.8631  0.56990   1.1636</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       CvB   0.3088  0.04011   0.6895</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Point estimates only; experimental multiplier inference was not requested.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Fold-centered multiplier intervals for the within-fold estimator; valid when the remaining matching bias is negligible. bias_aware_interval() widens them for a stated bias bound.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       BvA       CvA       CvB </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.5154682 0.8850127 0.3695445 </span>
-<span class="r-in"><span><span class="co"># confint(fit) errors because no experimental intervals were requested.</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.5543520 0.8631363 0.3087843 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          2.5 %    97.5 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BvA 0.17892198 0.8908971</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CvA 0.56989696 1.1636334</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CvB 0.04010944 0.6894601</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="bcgpsm-methods-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>

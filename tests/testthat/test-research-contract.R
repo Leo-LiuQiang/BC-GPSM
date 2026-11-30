@@ -5,25 +5,41 @@ research_fit <- function(data = make_three_arm_data(seed = 5101), ...) {
   do.call(dr_gpsm, args)
 }
 
-test_that("the research interface requires an outcome choice and defaults to points only", {
+test_that("the research interface requires an outcome choice and defaults to the within-fold estimator", {
   dat <- make_three_arm_data(seed = 5102)
   expect_error(dr_gpsm(dat, 1, covariate = 2:3, outcome = 4), "Choose.*outcome_model.*explicitly")
-  fit <- research_fit(dat)
+  expect_identical(formals(BC.GPSM)$folds, 2)
+  expect_identical(formals(BC.GPSM)$nboot, 999)
+  fit <- research_fit(dat, nboot = 99)
   expect_named(fit, c("estimate", "ci_lower", "ci_upper"))
-  expect_null(fit$ci_lower)
-  expect_null(fit$ci_upper)
-  expect_named(as.data.frame(fit), c("contrast", "estimate"))
-  expect_identical(attr(fit, "metadata")$settings$folds, 5L)
-  expect_identical(attr(fit, "metadata")$settings$boot_weight, "exp")
-  expect_identical(matching_design(fit)$bootstrap$nboot, 0L)
-  expect_null(matching_design(fit)$bootstrap$rng_state)
-  expect_error(confint(fit), "No intervals.*does not compute them implicitly")
-  expect_output(print(fit), "point estimates only")
-  expect_output(print(summary(fit)), "Inference: none")
-  expect_length(plot(fit)$layers, 2L)
-  expect_length(plot(fit, zero_line = FALSE)$layers, 1L)
-  expect_match(plot(fit)$labels$caption, "Point estimates only")
-  expect_silent(ggplot2::ggplot_build(plot(fit)))
+  expect_length(fit$ci_lower, 3L)
+  expect_true(all(fit$ci_lower <= fit$ci_upper))
+  settings <- attr(fit, "metadata")$settings
+  expect_identical(settings$folds, 2L)
+  expect_identical(settings$matching_scope, "fold")
+  expect_identical(settings$fold_assignment, "random")
+  expect_identical(settings$alr_reference, "C")
+  expect_identical(settings$boot_weight, "exp")
+  expect_identical(attr(fit, "metadata")$confidence_level, 0.95)
+  expect_identical(matching_design(fit)$bootstrap$nboot, 99L)
+  expect_identical(matching_design(fit)$bootstrap$centering, "fold")
+  expect_output(print(fit), "fold-centered multiplier 95% intervals")
+  expect_match(plot(fit)$labels$caption, "Fold-centered multiplier intervals")
+  # Point estimates only remain available on request.
+  points <- research_fit(dat, inference = "none")
+  expect_null(points$ci_lower)
+  expect_null(points$ci_upper)
+  expect_identical(coef(points), coef(fit))
+  expect_named(as.data.frame(points), c("contrast", "estimate"))
+  expect_identical(matching_design(points)$bootstrap$nboot, 0L)
+  expect_null(matching_design(points)$bootstrap$rng_state)
+  expect_error(confint(points), "No intervals.*does not compute them implicitly")
+  expect_output(print(points), "point estimates only")
+  expect_output(print(summary(points)), "Inference: none")
+  expect_length(plot(points)$layers, 2L)
+  expect_length(plot(points, zero_line = FALSE)$layers, 1L)
+  expect_match(plot(points)$labels$caption, "Point estimates only")
+  expect_silent(ggplot2::ggplot_build(plot(points)))
   file <- tempfile(fileext = ".rds")
   on.exit(unlink(file))
   saveRDS(fit, file)
@@ -64,8 +80,14 @@ test_that("explicit folds preserve original-row identities and require only fitt
   expect_error(research_fit(dat, fold_id = as.integer(dat$trt)), "every treatment arm.*training")
   # A one-row evaluation fold need not contain every treatment, if all
   # treatments remain available in every training sample.
+  # Within-fold matching also needs donors of every arm in every fold; pooled
+  # matching (the pre-0.2.0 estimator) needs only the fitting constraints.
   sparse <- rep(2L, nrow(dat)); sparse[c(1, 21, 41)] <- 1L; sparse[3] <- 3L
-  expect_s3_class(expect_warning_value(research_fit(dat, fold_id = sparse, outcome_model = "intercept"), "High donor-coordinate duplication"), "bcgpsm")
+  expect_error(research_fit(dat, fold_id = sparse, outcome_model = "intercept"),
+               "Within-fold matching needs at least match_ratio donors")
+  expect_s3_class(expect_warning_value(research_fit(dat, fold_id = sparse, outcome_model = "intercept",
+                                                    matching_scope = "pooled", inference = "none"),
+                                       "High donor-coordinate duplication"), "bcgpsm")
   empty <- fold; empty[] <- 1L; empty[c(2, 3)] <- c(2L, 3L)
   expect_error(research_fit(dat, fold_id = empty), "Every supplied fold must retain")
 })
@@ -79,11 +101,9 @@ test_that("RNG restoration and independent multiplier seeds cover success and er
   expect_error(research_fit(dat, fold_seed = NA), "fold_seed")
   expect_identical(.Random.seed, before)
   expect_error(research_fit(dat, gps_seed = .Machine$integer.max), "fold-number offset")
-  a <- expect_warning_value(research_fit(dat, inference = "experimental_multiplier", nboot = 31,
-                                   bootstrap_seed = 901), "Experimental nominal pointwise")
+  a <- research_fit(dat, nboot = 31, bootstrap_seed = 901)
   expect_identical(.Random.seed, before)
-  b <- expect_warning_value(research_fit(dat, inference = "experimental_multiplier", nboot = 31,
-                                   bootstrap_seed = 902), "Experimental nominal pointwise")
+  b <- research_fit(dat, nboot = 31, bootstrap_seed = 902)
   expect_identical(coef(a), coef(b))
   expect_identical(matching_design(a)$matches, matching_design(b)$matches)
   expect_identical(matching_design(a)$outcome_predictions, matching_design(b)$outcome_predictions)
@@ -92,8 +112,10 @@ test_that("RNG restoration and independent multiplier seeds cover success and er
   expect_warning(print(a), NA)
   expect_length(a$ci_lower, length(a$estimate))
   expect_true(all(a$ci_lower <= a$ci_upper))
-  expect_warning_value(research_fit(dat, inference = "experimental_multiplier", nboot = 7,
-                              bootstrap_seed = NULL), "Experimental nominal pointwise")
+  research_fit(dat, nboot = 7, bootstrap_seed = NULL)
+  expect_identical(.Random.seed, before)
+  expect_warning_value(research_fit(dat, matching_scope = "pooled", inference = "experimental_multiplier",
+                                    nboot = 7, bootstrap_seed = NULL), "Experimental nominal pointwise")
   expect_identical(.Random.seed, before)
   rm(".Random.seed", envir = .GlobalEnv)
   research_fit(dat)
@@ -156,8 +178,18 @@ test_that("target balance and conditional multiplier SD match independent formul
     expect_equal(rows$smd, unname(expected))
     expect_equal(rows$denominator, unname(apply(x, 2, sd)))
   }
-  expect_equal(diagnostics$multiplier$conditional_sd,
-               unname(apply(d$tau, 1, sd) * sqrt(ncol(d$tau) - 1) / ncol(d$tau)))
+  # Within-fold estimator: contributions centered within folds.
+  centred <- d$tau
+  for (b in unique(d$fold_id)) {
+    ids <- d$fold_id == b
+    centred[, ids] <- d$tau[, ids] - rowMeans(d$tau[, ids, drop = FALSE])
+  }
+  expect_equal(diagnostics$multiplier$conditional_sd, unname(sqrt(rowSums(centred^2)) / ncol(d$tau)))
+  # Pooled matching: contributions centered over the whole sample.
+  pooled <- research_fit(match_ratio = 3, matching_scope = "pooled", inference = "none")
+  dp <- matching_design(pooled)
+  expect_equal(matching_diagnostics(pooled)$multiplier$conditional_sd,
+               unname(apply(dp$tau, 1, sd) * sqrt(ncol(dp$tau) - 1) / ncol(dp$tau)))
   # Enumerate every multinomial resample for n=3 rather than invoking the
   # implementation's variance helper or a noisy Monte Carlo approximation.
   g <- c(-2, 1, 7)

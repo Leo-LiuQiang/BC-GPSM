@@ -3,8 +3,14 @@
 #' For cross-fitted estimation, use [BC.GPSM()]. This lower-level function does
 #' not construct out-of-fold predictions. Its stored-contribution bootstrap
 #' supplies nominal pointwise intervals; see [BC.GPSM()] for inference scope.
-#' Equal-distance donors follow `RANN::nn2()` and the supplied row order;
-#' exact ties need not be invariant to row permutation.
+#'
+#' By default donors come from the whole sample, GPS coordinates are
+#' standardized, and equal-distance donors follow `RANN::nn2()` and the
+#' supplied row order (the pre-0.2.0 behavior). Supplying `fold_id` restricts
+#' every observation's donors to its own fold, as in the within-fold estimator
+#' of [BC.GPSM()]. `coordinates` supplies the matching coordinates directly,
+#' `scale_coordinates = FALSE` matches on them unscaled, and `ties = "first"`
+#' resolves equal distances by the lowest row index.
 #'
 #' @param data        Data frame
 #' @param treatment   Column index of the treatment variable (factor)
@@ -28,6 +34,19 @@
 #'   the caller's stream. Caller RNG state is restored on return or error.
 #' @param return_design Logical; retain the actual matching coordinates, donor
 #'   indices, distances, cross-arm reuse counts, and donor weights.
+#' @param fold_id Optional integer fold labels, one per row of `data`. When
+#'   supplied, donors are selected only from the recipient's own fold; every
+#'   fold must contain at least `match_ratio` observations of every arm that
+#'   has recipients in that fold. `NULL` (default) matches over the whole sample.
+#' @param coordinates Optional numeric matrix of GPS matching coordinates with
+#'   one row per row of `data`. `NULL` (default) reads the `loggps_*` columns.
+#'   Used only when `match_on = "gps"`.
+#' @param scale_coordinates Logical; standardize GPS coordinates before
+#'   matching (default `TRUE`, the pre-0.2.0 behavior). The within-fold
+#'   estimator of [BC.GPSM()] uses `FALSE`.
+#' @param ties `"rann"` (default) keeps `RANN::nn2()` ordering among equal
+#'   distances; `"first"` selects equal-distance donors by the lowest row index,
+#'   which makes the selection independent of the search tree.
 #'
 #' @return A list with `estimate`, `ci_lower`, and `ci_upper`; optionally
 #'   `tau` and `psi` when `return_tau = TRUE`, and `design` when
@@ -85,7 +104,11 @@ gps_matching <- function(data,
                          do_boot = FALSE,
                          boot_weight = c("exp","multinom"),
                          return_design = FALSE,
-                         bootstrap_seed = 12345) {
+                         bootstrap_seed = 12345,
+                         fold_id = NULL,
+                         coordinates = NULL,
+                         scale_coordinates = TRUE,
+                         ties = c("rann", "first")) {
 
   restore_rng <- .bcgpsm_preserve_rng()
   on.exit(restore_rng(), add = TRUE)
@@ -98,6 +121,17 @@ gps_matching <- function(data,
   match_on     <- match.arg(match_on)
   cov_distance <- match.arg(cov_distance)
   boot_weight  <- match.arg(boot_weight)
+  ties         <- match.arg(ties)
+  if (!is.logical(scale_coordinates) || length(scale_coordinates) != 1L || is.na(scale_coordinates)) {
+    stop("`scale_coordinates` must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (!is.null(fold_id)) {
+    if (!is.numeric(fold_id) || length(fold_id) != nrow(data) || anyNA(fold_id) ||
+        any(!is.finite(fold_id)) || any(fold_id != floor(fold_id))) {
+      stop("`fold_id` must contain one integer fold label per row of `data`.", call. = FALSE)
+    }
+    fold_id <- as.integer(fold_id)
+  }
 
   if (!is.numeric(match_ratio) || length(match_ratio) != 1L || is.na(match_ratio) ||
       !is.finite(match_ratio) || match_ratio < 1 || match_ratio != floor(match_ratio)) {
@@ -129,21 +163,30 @@ gps_matching <- function(data,
 
   ## --- Build matching feature matrix Z_all (n x d) ---
   if (match_on == "gps") {
-    loggps_cols <- integer(K - 1L)
-    for (k in 2:K) {
-      nm <- paste0("loggps_", tlev[k])
-      idx <- match(nm, names(data))
-      if (is.na(idx)) {
-        stop(sprintf("Can't find %s (ensure gps_pre_process ran, and fold overwrote loggps_*).", nm))
+    if (is.null(coordinates)) {
+      loggps_cols <- integer(K - 1L)
+      for (k in 2:K) {
+        nm <- paste0("loggps_", tlev[k])
+        idx <- match(nm, names(data))
+        if (is.na(idx)) {
+          stop(sprintf("Can't find %s (ensure gps_pre_process ran, and fold overwrote loggps_*).", nm))
+        }
+        loggps_cols[k - 1L] <- idx
       }
-      loggps_cols[k - 1L] <- idx
+      Z_all <- as.matrix(data[, loggps_cols, drop = FALSE])
+    } else {
+      Z_all <- as.matrix(coordinates)
+      if (!is.numeric(Z_all) || nrow(Z_all) != n || ncol(Z_all) < 1L) {
+        stop("`coordinates` must be a numeric matrix with one row per row of `data`.", call. = FALSE)
+      }
+      if (is.null(colnames(Z_all))) colnames(Z_all) <- paste0("coordinate_", seq_len(ncol(Z_all)))
     }
-
-    Z_all <- as.matrix(data[, loggps_cols, drop = FALSE])
     if (any(!is.finite(Z_all))) stop("Found non-finite loggps_* matching coordinates.", call. = FALSE)
     coordinate_health <- .bcgpsm_coordinate_health(Z_all)
-    Z_all <- scale(Z_all)
-    Z_all[is.na(Z_all)] <- 0
+    if (isTRUE(scale_coordinates)) {
+      Z_all <- scale(Z_all)
+      Z_all[is.na(Z_all)] <- 0
+    }
     if (any(!is.finite(Z_all))) {
       stop("Found non-finite loggps_* in this fold. Did you overwrite fold-specific loggps_*?")
     }
@@ -187,37 +230,53 @@ gps_matching <- function(data,
   distances <- vector("list", K)
   names(distances) <- tlev
 
-  for (k in seq_len(K)) {
-    donors  <- idx_by_t[[k]]
-    treated <- donors
+  # Matching blocks: the whole sample (pooled) or each fold (within-fold).
+  blocks <- if (is.null(fold_id)) list(seq_len(n)) else split(seq_len(n), fold_id)
 
-    if (length(donors) < match_ratio) {
+  for (k in seq_len(K)) {
+    treated <- idx_by_t[[k]]
+
+    if (length(treated) < match_ratio) {
       stop(sprintf("Not enough donors in arm '%s' for match_ratio=%d (only %d).",
-                   tlev[k], match_ratio, length(donors)))
+                   tlev[k], match_ratio, length(treated)))
     }
 
-    M <- min(match_ratio, length(donors))  # effective M in this fold/arm
-
-    # We only need nearest neighbors for units with T != t
-    not_t <- setdiff(seq_len(n), treated)
+    M <- min(match_ratio, length(treated))  # effective M in this arm
 
     # Initialize matches matrix (n x M) for consistency/debug; treated rows not used for omega counting
     mat <- matrix(NA_integer_, nrow = n, ncol = M)
     distance_mat <- matrix(NA_real_, nrow = n, ncol = M)
 
-    if (length(not_t) > 0) {
+    for (b in seq_along(blocks)) {
+      block <- blocks[[b]]
+      donors <- block[T_fac[block] == tlev[k]]
+      # We only need nearest neighbors for units with T != t
+      not_t <- block[T_fac[block] != tlev[k]]
+      if (length(not_t) == 0L) next
+      if (length(donors) < M) {
+        stop(sprintf(
+          "Fold %s has %d observation%s in arm '%s', fewer than match_ratio = %d. Within-fold matching needs at least match_ratio donors of every arm in every fold; use fewer folds, fold_assignment = 'stratified', or more data.",
+          names(blocks)[b], length(donors), if (length(donors) == 1L) "" else "s", tlev[k], M
+        ), call. = FALSE)
+      }
       Z_don <- Z_all[donors, , drop = FALSE]
       Z_q   <- Z_all[not_t, , drop = FALSE]
 
-      nearest <- RANN::nn2(data = Z_don, query = Z_q, k = M,
-                          treetype = "kd", searchtype = "priority")
-      nn <- nearest$nn.idx
-      if (M == 1L) nn <- matrix(nn, nrow = length(not_t), ncol = 1L)
+      if (ties == "first") {
+        nearest <- .bcgpsm_nearest_first(Z_don, Z_q, M)
+        nn <- nearest$index
+        dd <- nearest$distance
+      } else {
+        nearest <- RANN::nn2(data = Z_don, query = Z_q, k = M,
+                             treetype = "kd", searchtype = "priority")
+        nn <- nearest$nn.idx
+        dd <- nearest$nn.dists
+        if (M == 1L) nn <- matrix(nn, nrow = length(not_t), ncol = 1L)
+      }
 
       # Map donor-row indices back to global indices
       mat[not_t, ] <- matrix(donors[as.vector(nn)], nrow = length(not_t), ncol = M)
-      distance_mat[not_t, ] <- matrix(nearest$nn.dists,
-                                     nrow = length(not_t), ncol = M)
+      distance_mat[not_t, ] <- matrix(dd, nrow = length(not_t), ncol = M)
     }
 
     # Enforce algorithmic convention J_t(i) = {i} for treated i
@@ -293,7 +352,8 @@ gps_matching <- function(data,
 
   geometry_summary <- .bcgpsm_geometry_summary(Z_all, T_fac, distances, donor_weights)
   if (any(geometry_summary$high_duplicate_coordinates | geometry_summary$high_concentration)) {
-    warning("High donor-coordinate duplication or weight concentration detected; equal-distance selection follows RANN row order. Inspect the retained graph and matching_diagnostics().", call. = FALSE)
+    warning(sprintf("High donor-coordinate duplication or weight concentration detected; equal-distance selection %s. Inspect the retained graph and matching_diagnostics().",
+                    if (ties == "first") "takes the lowest row index" else "follows RANN row order"), call. = FALSE)
   }
 
   out <- list(

@@ -21,7 +21,11 @@ gps_matching(
   do_boot = FALSE,
   boot_weight = c("exp", "multinom"),
   return_design = FALSE,
-  bootstrap_seed = 12345
+  bootstrap_seed = 12345,
+  fold_id = NULL,
+  coordinates = NULL,
+  scale_coordinates = TRUE,
+  ties = c("rann", "first")
 )
 }
 \arguments{
@@ -63,6 +67,23 @@ indices, distances, cross-arm reuse counts, and donor weights.}
 
 \item{bootstrap_seed}{Nonnegative integer seed (default 12345); NULL continues
 the caller's stream. Caller RNG state is restored on return or error.}
+
+\item{fold_id}{Optional integer fold labels, one per row of \code{data}. When
+supplied, donors are selected only from the recipient's own fold; every
+fold must contain at least \code{match_ratio} observations of every arm that
+has recipients in that fold. \code{NULL} (default) matches over the whole sample.}
+
+\item{coordinates}{Optional numeric matrix of GPS matching coordinates with
+one row per row of \code{data}. \code{NULL} (default) reads the \verb{loggps_*} columns.
+Used only when \code{match_on = "gps"}.}
+
+\item{scale_coordinates}{Logical; standardize GPS coordinates before
+matching (default \code{TRUE}, the pre-0.2.0 behavior). The within-fold
+estimator of \code{\link[=BC.GPSM]{BC.GPSM()}} uses \code{FALSE}.}
+
+\item{ties}{\code{"rann"} (default) keeps \code{RANN::nn2()} ordering among equal
+distances; \code{"first"} selects equal-distance donors by the lowest row index,
+which makes the selection independent of the search tree.}
 }
 \value{
 A list with \code{estimate}, \code{ci_lower}, and \code{ci_upper}; optionally
@@ -75,8 +96,15 @@ observation contributes itself once, plus cross-arm reuse divided by M.
 For cross-fitted estimation, use \code{\link[=BC.GPSM]{BC.GPSM()}}. This lower-level function does
 not construct out-of-fold predictions. Its stored-contribution bootstrap
 supplies nominal pointwise intervals; see \code{\link[=BC.GPSM]{BC.GPSM()}} for inference scope.
-Equal-distance donors follow \code{RANN::nn2()} and the supplied row order;
-exact ties need not be invariant to row permutation.
+}
+\details{
+By default donors come from the whole sample, GPS coordinates are
+standardized, and equal-distance donors follow \code{RANN::nn2()} and the
+supplied row order (the pre-0.2.0 behavior). Supplying \code{fold_id} restricts
+every observation's donors to its own fold, as in the within-fold estimator
+of \code{\link[=BC.GPSM]{BC.GPSM()}}. \code{coordinates} supplies the matching coordinates directly,
+\code{scale_coordinates = FALSE} matches on them unscaled, and \code{ties = "first"}
+resolves equal distances by the lowest row index.
 }
 \examples{
 set.seed(1)
