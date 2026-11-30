@@ -11,8 +11,9 @@ test_that("both entry points preserve complete fits and caller RNG state", {
   variants <- list(
     list(),
     list(fold_id = rep(1:3, length.out = nrow(dat)), match_ratio = 3L),
-    list(inference = "experimental_multiplier", nboot = 31,
-         bootstrap_seed = 6222, match_ratio = 3L)
+    list(inference = "experimental_multiplier", nboot = 31, matching_scope = "pooled",
+         bootstrap_seed = 6222, match_ratio = 3L),
+    list(nboot = 31, bootstrap_seed = 6222, match_ratio = 3L, level = 0.9)
   )
   for (extra in variants) {
     args <- c(base, extra)

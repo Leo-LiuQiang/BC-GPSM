@@ -6,12 +6,17 @@ treatments, with cross-fitted outcome adjustment. The main estimator
 returns a standard fitted object with methods for printing, summarizing,
 extracting, tabulating, and plotting pairwise treatment contrasts.
 
-The package is a research framework for pooled matching. Point estimates
-are returned by default; experimental nominal pointwise multiplier
-intervals require explicit opt-in. General bootstrap validity for the
-pooled estimator remains unestablished. Causal coverage requires both an
-appropriate sampling-distribution approximation and negligible remaining
-bias. Clustered and simultaneous inference are unsupported.
+From version 0.2.0 the default is the estimator of the companion
+methodological manuscript (Zhang, Liu and Liu, 2026): two random
+cross-fitting folds, nearest-neighbor matching within each evaluation
+fold on the unscaled log-ratio coordinates of the generalized propensity
+score, bias correction with out-of-fold outcome models, and
+fold-centered multiplier intervals.
+[`bias_aware_interval()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
+widens those intervals for a stated bound on the bias that inexact
+matches can leave. The pooled matching of earlier versions remains
+available with `matching_scope = "pooled"`. Clustered and simultaneous
+inference are unsupported.
 
 [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
 is the preferred entry point from version 0.1.0.9002. The earlier
@@ -20,6 +25,9 @@ name remains a fully compatible alias with the same arguments, defaults
 and calculations. Existing scripts and saved fitted objects remain
 supported. The frozen replication archives retain their original
 producing versions (0.1.0.9000 and 0.1.0.9001) and function name.
+Results of versions before 0.2.0 are reproduced with
+`matching_scope = "pooled"`, `folds = 5`,
+`fold_assignment = "stratified"` and `inference = "none"`.
 
 ## Installation
 
@@ -96,15 +104,13 @@ fit <- BC.GPSM(
   covariate = 2:7,
   outcome = 8,
   gps_model = "logit",
-  outcome_model = "lm",
-  folds = 5,
-  inference = "none"
+  outcome_model = "lm"
 )
 
 fit
 summary(fit)
 coef(fit)
-# confint(fit) requires an explicit experimental-inference fit.
+confint(fit)
 nobs(fit)
 as.data.frame(fit)
 plot(fit)
@@ -117,45 +123,43 @@ workflow](https://leo-liuqiang.github.io/BC-GPSM/articles/drgpsm-workflow.html).
 For a first real analysis, start with `gps_model = "logit"` and
 `outcome_model = "lm"`, then compare with optional flexible nuisance
 models such as `gbm`, `gam`, or `rf` if the sample size supports them.
-XGBoost and ranger remain experimental. The point-only example above
-does not request inference. The manuscript’s primary application
-settings use five folds and 4,000 exponential draws; 2,000–4,000 draws
-reduce Monte Carlo error in final interval endpoints, while the
-inferential qualification above still applies.
+XGBoost and ranger remain experimental. The example uses the default 999
+multiplier draws; 2,000–4,000 draws reduce Monte Carlo error in final
+interval endpoints.
 
-## Experimental Inference and Reproducible Randomness
+## Inference and Reproducible Randomness
 
-Point estimates are the default.
-[`confint()`](https://rdrr.io/r/stats/confint.html) never computes
-intervals implicitly. To study the stored-contribution multiplier
-procedure, explicitly opt in:
+By default
+[`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+returns fold-centered multiplier intervals at `level` (0.95 unless
+changed). The methodological manuscript shows that they are
+asymptotically valid when the remaining matching bias is negligible
+relative to sampling error, which needs an accurate outcome model or
+close matches. For a sensitivity analysis, widen them by a stated bound
+on that bias:
 
 ``` r
 
-experimental_fit <- BC.GPSM(
-  dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
-  outcome_model = "lm", folds = 5,
-  inference = "experimental_multiplier", nboot = 50,
-  boot_weight = "exp", bootstrap_seed = 12345
-)
-confint(experimental_fit)
+bias_aware_interval(fit, residual_change = 0.1 * sd(dat$y))
+bias_aware_grid(fit)  # the manuscript's grid of bias bounds
 ```
 
-This call warns that general bootstrap validity for pooled matching
-remains unestablished. The small draw count illustrates the interface.
-More draws reduce Monte Carlo error in conditional quantiles; they do
-not validate inference. Print, summary and plot methods label requested
-intervals as experimental.
+`inference = "none"` returns point estimates only, and
+[`confint()`](https://rdrr.io/r/stats/confint.html) never computes
+intervals implicitly. With `matching_scope = "pooled"`, intervals are
+the pre-0.2.0 experimental ones and carry a warning.
 
 `fold_seed`, `gps_seed`, `outcome_seed` and `bootstrap_seed` control
 separate stages, and fitting restores the caller’s RNG state even after
 an error. Use `fold_id` to supply consecutive integer labels for all
 original input rows; complete-case filtering subsets these labels. Every
 retained evaluation fold must be nonempty and every training split must
-contain all treatments. A held-out fold need not contain all treatments.
-Explicit `folds` must agree with the labels. `bootstrap_seed = NULL`
-deliberately continues the post-learner RNG stream for legacy
-reproduction and makes draws sensitive to learner RNG consumption.
+contain all treatments. With within-fold matching, every fold must also
+contain at least `match_ratio` observations of each treatment that has
+recipients in it. Explicit `folds` must agree with the labels.
+`bootstrap_seed = NULL` deliberately continues the post-learner RNG
+stream for legacy reproduction and makes draws sensitive to learner RNG
+consumption.
 
 Binary numeric outcomes use 0/1. Recognized factor event labels are `1`,
 `yes`, `true`, `case`, `event` or `one`, with corresponding negative
@@ -192,8 +196,9 @@ nuisance predictions, distances, reuse weights, and observation-level
 contributions. Saving the object also saves those analysis variables.
 Balance uses the actual donor weights, including each target-arm
 observation once for any donor count. Practical overlap and balance do
-not establish causal identification or interval validity. Equal-distance
-donors follow `RANN` and the input row order.
+not establish causal identification or interval validity. Within-fold
+matching resolves equal distances by the lowest row index; pooled
+matching follows `RANN` and the input row order.
 
 ## GPS Overlap Diagnostic
 
@@ -265,12 +270,15 @@ balance_check_plot(
 
 | Argument | Practical guidance |
 |----|----|
-| `treatment_ref` | Reference treatment for contrast labels and GPS log-ratios. If omitted, the default is the last treatment level. Set it explicitly when a particular control group should be the reference. |
+| `treatment_ref` | Reference treatment for contrast labels. If omitted, the default is the last treatment level. Set it explicitly when a particular control group should be the reference. With pooled matching it is also the GPS log-ratio reference. |
+| `alr_reference` | Log-ratio reference for within-fold matching (default: the last treatment level). It changes the matching distance, not the reported contrasts. |
 | `gps_model` | Use `"logit"` as the transparent baseline. `"gbm"` and `"gam"` are optional flexible learners; `"xgboost"` and `"ranger"` are optional experimental backends. |
 | `outcome_model` | Use `"lm"` for baseline covariate adjustment. `"intercept"` uses fold-specific training-arm means; `"unadjusted"` sets augmentation to zero. Deprecated `"none"` aliases `"intercept"` with a warning. `"rf"`, `"gbm"`, and `"gam"` are optional flexible learners; `"xgboost"` and `"ranger"` are experimental. |
-| `folds` | Number of cross-fitting folds. Smaller values are faster; larger values may stabilize nuisance estimation in larger datasets. |
-| `nboot` | Number of bootstrap replications for confidence intervals. Small values are useful for examples only. |
-| `boot_weight` | `"exp"` is the default; `"multinom"` remains experimental. Intervals require `inference = "experimental_multiplier"`. |
+| `folds` | Number of cross-fitting folds (default 2). Each within-fold donor pool holds about n / `folds` observations, so more folds mean longer matches and more matching bias. Keep two unless there is a specific reason. |
+| `matching_scope` | `"fold"` (default) matches within evaluation folds, as the methodological manuscript does; `"pooled"` reproduces the pre-0.2.0 estimator. |
+| `nboot` | Number of multiplier draws for the intervals (default 999). Small values are useful for examples only. |
+| `level` | Confidence level of the intervals (default 0.95). |
+| `boot_weight` | `"exp"` (Exp(1) - 1, default) or `"normal"`; `"multinom"` is available only with pooled matching. |
 | `match_on` | `"gps"` matches on the GPS log-ratio index. `"covariates"` matches directly on the supplied covariates. |
 
 ## Interpreting Output
@@ -281,10 +289,10 @@ most common views:
 
 ``` r
 
-print(fit)       # point estimates; experimental limits only after opt-in
+print(fit)       # estimates with fold-centered multiplier intervals
 summary(fit)     # sample, model, matching, and bootstrap settings
 coef(fit)        # named pairwise estimates
-# confint(fit) errors unless experimental intervals were requested.
+confint(fit)     # stored interval limits at the fitted level
 nobs(fit)        # observations retained after design complete-case filtering
 as.data.frame(fit)
 plot(fit)        # treatment-contrast forest plot
@@ -304,11 +312,13 @@ under treatment `A`.
 
 | Function | Purpose |
 |----|----|
-| [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md) | Main estimator for cross-fitted GPS matching with optional outcome adjustment. |
+| [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md) | Main estimator: cross-fitted GPS matching within evaluation folds with optional outcome adjustment. |
+| [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md) | Binary outcomes: marginal risks, risk differences, risk ratios, and marginal odds ratios. |
+| [`bias_aware_interval()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md), [`bias_aware_grid()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md), [`bias_distance()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md) | Bias-aware intervals for a stated bound on the matching bias. |
 | [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html) | Concise and detailed reporting for a fitted `bcgpsm` object. |
 | [`coef()`](https://rdrr.io/r/stats/coef.html), [`confint()`](https://rdrr.io/r/stats/confint.html), [`nobs()`](https://rdrr.io/r/stats/nobs.html) | Standard numerical extractors for estimates, intervals, and sample size. |
 | [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) | One-row-per-contrast table for downstream reporting. |
-| [`plot()`](https://rdrr.io/r/graphics/plot.default.html) | Treatment-contrast plot; experimental limits appear only after opt-in. |
+| [`plot()`](https://rdrr.io/r/graphics/plot.default.html) | Treatment-contrast forest plot with the stored intervals. |
 | [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md) | Actual analysis rows, folds, OOF predictions, donor graph, distances, weights, and contributions. |
 | [`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md) | Overlap, balance, distance, and reuse summaries from the retained fit. |
 | [`gps_pre_process()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_pre_process.md) | Builds treatment factors, GPS columns, and log-GPS columns. |
@@ -321,21 +331,25 @@ under treatment `A`.
 
 The workflow has four main steps:
 
-1.  Estimate treatment probabilities, also called generalized propensity
-    scores.
-2.  Convert the GPS to log-ratio matching features relative to a
-    reference treatment.
-3.  Match observations across treatment groups.
-4.  Estimate pairwise treatment effects using outcome predictions and
-    donor residuals, then perturb the stored contributions with
+1.  Split the sample at random into evaluation folds (two by default)
+    and, for each fold, fit the generalized propensity score and the
+    outcome models on the other folds.
+2.  Convert the GPS to log-ratio coordinates relative to a reference
+    treatment.
+3.  Match every observation to the nearest observations of each other
+    treatment in its own fold.
+4.  Estimate pairwise treatment effects from outcome predictions and
+    donor residuals, then perturb the fold-centered contributions with
     multiplier weights.
 
-The unpublished methodological manuscript permits full-sample matching
-under explicit stability conditions. Those conditions, including the
-stronger requirements for inference, have not been verified for the
-package’s pooled fold-specific predictions. The exact donor-reallocation
-identity alone does not establish sampling-distribution or bootstrap
-validity.
+The methodological manuscript proves that the point estimator is doubly
+robust, that the fold-centered multiplier bootstrap is valid when the
+remaining matching bias is negligible, and that the bias-aware interval
+covers under stated bias bounds. With three or more treatments the
+matching bias can be of the same order as the standard error, so an
+accurate outcome model matters, and the bias-aware interval is the
+recommended sensitivity analysis. These results do not cover
+`matching_scope = "pooled"`.
 
 ## Troubleshooting
 
@@ -346,6 +360,7 @@ Common input errors are reported before model fitting:
 | Missing values in `outcome` | Remove or impute missing outcomes before fitting. Missing-outcome models are not currently implemented. |
 | Too few observations for `folds` | Reduce `folds`, combine or remove a rare treatment arm, or use more data. |
 | Too few donors for `match_ratio` | Reduce `match_ratio` or increase the size of the affected treatment arm. |
+| A fold has too few observations in an arm | Within-fold matching needs at least `match_ratio` donors of every arm in every fold. Use `fold_assignment = "stratified"`, fewer folds, or more data. |
 | An unrecognized factor outcome | Encode the intended event explicitly as numeric 0/1. Recognized binary labels use the same mapping for every outcome model. |
 | An optional package is required | Install the package named in the error, then rerun the same call. |
 
@@ -375,14 +390,17 @@ establish representativeness. Zero denominators give zero SMD for zero
 differences and infinite SMD otherwise.
 
 `multiplier$conditional_sd` is exactly `sqrt(sum((g - mean(g))^2)) / n`
-for each stored contrast contribution vector, for both exponential and
-multinomial centered weights. This is conditional variation of frozen
-contributions, not a validated sampling standard error. It is available
-even when no intervals are requested.
+for each stored contrast contribution vector. For within-fold fits
+`mean(g)` is the mean of each observation’s own fold, which gives the
+multiplier standard error of the estimator; for pooled fits it is the
+overall mean, which describes frozen contributions rather than a
+validated sampling standard error. It is available even when no
+intervals are requested.
 
-Zero-variance GPS coordinates contribute zero distance; nonzero scaling
-and RANN’s existing tie selection are unchanged. Nearconstant
-coordinates are flagged when their positive SD is at most
+With pooled matching, zero-variance GPS coordinates contribute zero
+distance after scaling, and ties follow RANN; within-fold matching uses
+unscaled coordinates and the lowest row index. Nearconstant coordinates
+are flagged when their positive SD is at most
 `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`. Additional
 operational flags identify duplicate donor-coordinate fractions of at
 least 25%, a largest donor weight share of at least 50% with at least 10

@@ -9,7 +9,7 @@ matching_design(). It does not refit nuisances or rematch observations."></head>
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,9 +84,11 @@ from the pairwise within-arm denominator. Normalized weights do not imply
 representativeness of the target population.</p>
 <p><code>multiplier$conditional_sd</code> is exactly
 \(\sqrt{\sum_i (g_i-\bar g)^2}/n\) for a stored contrast's contributions
-\(g_i\), for both exponential and multinomial centered weights. It is
-conditional variation of frozen contributions, not a validated sampling
-standard error; it is available without requesting experimental intervals.</p>
+\(g_i\). For the within-fold estimator \(\bar g\) is the mean of the
+observation's own fold, which gives the multiplier standard error of that
+estimator; for pooled matching it is the overall mean, and the value is
+conditional variation of frozen contributions rather than a validated
+sampling standard error. It is available without requesting intervals.</p>
 <p>A coordinate is flagged near-constant when its positive sample SD is at most
 <code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>; nonzero scaling is unchanged.
 Geometry flags use a duplicate donor-coordinate fraction of at least 25
@@ -114,20 +116,20 @@ Practical overlap diagnostics do not verify a uniform positivity assumption.</p>
 <span class="r-in"><span>               nboot <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="matching_design.html">matching_design</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">fold_id</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5 5 2 5 5 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2 1 2 2 2 2</span>
 <span class="r-in"><span><span class="fu">matching_diagnostics</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">reuse_summary</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   target donors total_weight maximum_reuse_weight q95_reuse_weight</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      A     25           75                    7              6.8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      B     25           75                   10              6.6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      C     25           75                   10              7.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      A     25           75                    8              5.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      B     25           75                   10              7.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      C     25           75                    8              6.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   q99_reuse_weight effective_sample_size top_one_percent_weight_share</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1             7.00              18.44262                   0.09333333</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2             9.28              16.69139                   0.13333333</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3             9.28              16.49560                   0.13333333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1             7.52              17.85714                    0.1066667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2             9.28              15.93484                    0.1333333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3             7.76              17.52336                    0.1066667</span>
 <span class="r-in"><span><span class="fu">matching_diagnostics</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">balance_max</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   covariate sample   abs_smd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1         x  After 0.1772336</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2         x Before 0.1629802</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   covariate sample    abs_smd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         x  After 0.07990544</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2         x Before 0.16298018</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

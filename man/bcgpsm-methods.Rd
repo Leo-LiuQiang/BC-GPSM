@@ -44,8 +44,9 @@ methods.}
 
 \item{parm}{Optional contrast names or integer positions to retain.}
 
-\item{level}{Confidence level. Fitted objects currently store the 95 percent
-intervals computed during fitting, so only \code{level = 0.95} is supported.}
+\item{level}{Confidence level. Fitted objects store the intervals computed
+during fitting, so \code{level} must equal the fitted \code{level} (0.95 by
+default); refit with another \code{level} to change it.}
 
 \item{row.names, optional}{Arguments passed by the \code{as.data.frame()} generic.}
 
@@ -57,7 +58,7 @@ intervals computed during fitting, so only \code{level = 0.95} is supported.}
 }
 \value{
 \code{coef()} returns the named pairwise treatment-effect estimates.
-\code{confint()} returns stored experimental limits, and errors for point-only
+\code{confint()} returns the stored interval limits, and errors for point-only
 objects; it never computes intervals implicitly. Point-only data frames
 contain only contrast and estimate columns, and plots contain only points.
 \code{nobs()} returns the number of observations retained for analysis.
@@ -65,10 +66,10 @@ contain only contrast and estimate columns, and plots contain only points.
 \code{summary()} returns an object of class \code{summary.bcgpsm}.
 \code{plot()} returns a \code{ggplot2} object.
 The print methods return their input invisibly.
-Legacy saved objects with intervals remain readable and are labeled
-experimental. Methods do not repeat the fit-time opt-in warning.
-Intervals are nominal and pointwise; see \code{\link[=BC.GPSM]{BC.GPSM()}} for the unresolved
-pooled-estimator inference conditions. \code{\link[=matching_design]{matching_design()}} and
+Intervals of the within-fold estimator are fold-centered multiplier
+intervals; those of pooled matching, and of objects saved before 0.2.0,
+are labeled experimental. See \code{\link[=BC.GPSM]{BC.GPSM()}} for their scope and
+\code{\link[=bias_aware_interval]{bias_aware_interval()}} for bias-aware widening. \code{\link[=matching_design]{matching_design()}} and
 \code{\link[=matching_diagnostics]{matching_diagnostics()}} expose the fitted design and its diagnostics.
 }
 \description{
@@ -91,12 +92,12 @@ dat$y <- 1 + 0.4 * (dat$trt == "B") + 0.8 * (dat$trt == "C") +
 
 fit <- BC.GPSM(
   data = dat, treatment = 1, treatment_ref = "A",
-  covariate = 2:3, outcome = 4, outcome_model = 'lm'
+  covariate = 2:3, outcome = 4, outcome_model = 'lm', nboot = 199
 )
 fit
 summary(fit)
 coef(fit)
-# confint(fit) errors because no experimental intervals were requested.
+confint(fit)
 plot(fit)
 
 }

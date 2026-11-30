@@ -12,7 +12,8 @@ optional_fit_args <- function(data, ...) {
       fold_seed = 5101,
       gps_seed = 5102,
       outcome_seed = 5103,
-      nboot = 3
+      nboot = 3,
+      inference = "none"
     ),
     list(...),
     keep.null = TRUE
@@ -88,7 +89,9 @@ test_that("dr_gpsm completes a full XGBoost GPS run when installed", {
 test_that("dr_gpsm completes a full ranger GPS run when installed", {
   skip_if_not_installed("ranger")
   dat <- make_three_arm_data(n_per_arm = 24, seed = 504)
-  fit <- do.call(
+  # A 10-tree probability forest gives few distinct scores, which can trigger
+  # the operational duplicate-coordinate warning; this test checks completion.
+  fit <- suppressWarnings(do.call(
     dr_gpsm,
     optional_fit_args(
       dat,
@@ -101,7 +104,7 @@ test_that("dr_gpsm completes a full ranger GPS run when installed", {
         num.threads = 1L
       ))
     )
-  )
+  ))
   expect_valid_optional_fit(fit)
 })
 

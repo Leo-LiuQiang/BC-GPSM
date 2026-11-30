@@ -11,7 +11,7 @@ components are preserved; the design is stored as an attribute."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,9 +71,12 @@ components are preserved; the design is stored as an attribute.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with retained input <code>row_index</code>, <code>treatment</code>, <code>outcome</code>, and
 <code>covariates</code>; evaluation <code>fold_id</code>; <code>probabilities_raw</code> and <code>probabilities</code>
-(observations by treatments); <code>loggps_raw</code> and capped <code>loggps</code> (observations
-by nonreference treatments); <code>outcome_predictions</code> (treatments by observations);
-and the actual scaled/whitened matching <code>coordinates</code>.
+(observations by treatments); <code>loggps_raw</code> and <code>loggps</code> (observations by
+log-ratio coordinates, labelled in <code>coordinate_labels</code> against
+<code>coordinate_reference</code>; <code>loggps</code> is capped only for pooled matching);
+<code>outcome_predictions</code> (treatments by observations); <code>matching_scope</code>; and
+the actual matching <code>coordinates</code> (unscaled for within-fold matching,
+scaled or whitened for pooled matching).
 <code>matches</code> and <code>distances</code> are lists by target treatment, each an observations
 by donors matrix. Indices refer to retained rows; use <code>row_index</code> to map them
 to the input. Target-arm observations store their own index and distance zero
@@ -93,9 +96,11 @@ Coordinate and geometry summaries record operational warning flags.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Saving the fitted object also saves its retained analysis variables and
 observation-level design. Older objects without a stored design must be
-refitted to use this accessor. Equal-distance donor selection follows
-<code><a href="https://jefferislab.github.io/RANN/reference/nn2.html" class="external-link">RANN::nn2()</a></code> on the supplied row order; exact ties need not be invariant to
-reordering. Inspect the stored graph when ties matter.</p>
+refitted to use this accessor. Within-fold matching selects every donor from
+the recipient's own fold and resolves equal distances by the lowest row
+index. Pooled matching follows <code><a href="https://jefferislab.github.io/RANN/reference/nn2.html" class="external-link">RANN::nn2()</a></code> on the supplied row order, so
+its exact ties need not be invariant to reordering. Inspect the stored graph
+when ties matter.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

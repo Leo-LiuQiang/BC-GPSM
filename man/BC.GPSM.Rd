@@ -13,10 +13,10 @@ BC.GPSM(
   outcome,
   gps_model = c("logit", "gbm", "gam", "xgboost", "ranger"),
   outcome_model,
-  folds = 5,
+  folds = 2,
   fold_seed = 12345,
-  nboot = 500,
-  boot_weight = c("exp", "multinom"),
+  nboot = 999,
+  boot_weight = c("exp", "normal", "multinom"),
   hist = FALSE,
   hist_path = NULL,
   gps_params = NULL,
@@ -35,9 +35,13 @@ BC.GPSM(
   outcome_seed = 12345,
   two_step_calibration = FALSE,
   calib_shrinkage = 1,
-  inference = c("none", "experimental_multiplier"),
+  inference = c("multiplier", "none", "experimental_multiplier"),
   bootstrap_seed = 12345,
-  fold_id = NULL
+  fold_id = NULL,
+  matching_scope = c("fold", "pooled"),
+  fold_assignment = c("random", "stratified"),
+  alr_reference = NULL,
+  level = 0.95
 )
 
 dr_gpsm(
@@ -48,10 +52,10 @@ dr_gpsm(
   outcome,
   gps_model = c("logit", "gbm", "gam", "xgboost", "ranger"),
   outcome_model,
-  folds = 5,
+  folds = 2,
   fold_seed = 12345,
-  nboot = 500,
-  boot_weight = c("exp", "multinom"),
+  nboot = 999,
+  boot_weight = c("exp", "normal", "multinom"),
   hist = FALSE,
   hist_path = NULL,
   gps_params = NULL,
@@ -70,9 +74,13 @@ dr_gpsm(
   outcome_seed = 12345,
   two_step_calibration = FALSE,
   calib_shrinkage = 1,
-  inference = c("none", "experimental_multiplier"),
+  inference = c("multiplier", "none", "experimental_multiplier"),
   bootstrap_seed = 12345,
-  fold_id = NULL
+  fold_id = NULL,
+  matching_scope = c("fold", "pooled"),
+  fold_assignment = c("random", "stratified"),
+  alr_reference = NULL,
+  level = 0.95
 )
 }
 \arguments{
@@ -80,9 +88,10 @@ dr_gpsm(
 
 \item{treatment}{Column index of the treatment variable}
 
-\item{treatment_ref}{Reference treatment level. If \code{NULL}, the last
-observed treatment level is used. The selected reference is moved to the
-first factor level internally for GPS log-ratio construction.}
+\item{treatment_ref}{Reference treatment level for the reported contrasts.
+If \code{NULL}, the last observed treatment level is used. It is moved to
+the first factor level internally. With \code{matching_scope = "pooled"} it is
+also the denominator of the log-ratio coordinates.}
 
 \item{covariate}{Numeric vector of covariate column indices}
 
@@ -94,13 +103,18 @@ first factor level internally for GPS log-ratio construction.}
 \item{outcome_model}{Required choice: 'intercept', 'unadjusted', 'lm', 'rf',
 'gbm', 'gam', 'xgboost', or 'ranger'. Deprecated 'none' aliases 'intercept'.}
 
-\item{folds}{Number of folds for cross-fitting (default = 5)}
+\item{folds}{Number of cross-fitting folds (default 2). With within-fold
+matching each donor pool holds about n / \code{folds} observations, so the
+matching bias grows with \code{folds}; two is recommended.}
 
 \item{fold_seed}{Integer seed for fold assignment (default 12345).}
 
-\item{nboot}{Number of experimental multiplier draws (default = 500); ignored when inference is none}
+\item{nboot}{Number of multiplier draws (default 999); ignored when
+\code{inference = "none"}.}
 
-\item{boot_weight}{Multiplier scheme: 'exp' (default) or 'multinom'.}
+\item{boot_weight}{Multiplier scheme: \code{"exp"} (default, Exp(1) - 1),
+\code{"normal"} (N(0, 1)), or \code{"multinom"} (centered multinomial counts; pooled
+matching only).}
 
 \item{hist}{Logical; TRUE to save a diagnostic full-sample GPS histogram}
 
@@ -136,12 +150,17 @@ models ('rf','gbm').}
 
 \item{outcome_seed}{Integer seed for outcome tuning and fitting (default 12345)}
 
-\item{two_step_calibration}{Logical; if TRUE, apply two-step residual calibration using ridge on GPS index V.}
+\item{two_step_calibration}{Logical; if TRUE, apply two-step residual
+calibration using ridge on GPS index V. Available only with
+\code{matching_scope = "pooled"}; it is not part of the within-fold estimator.}
 
 \item{calib_shrinkage}{Numeric in \code{[0,1]}; shrinkage multiplier applied to the calibration step size gamma.}
 
-\item{inference}{'none' (default) or 'experimental_multiplier'. Only the latter
-computes experimental nominal pointwise intervals, with a warning.}
+\item{inference}{\code{"multiplier"} (default) computes fold-centered multiplier
+intervals at \code{level}; \code{"none"} returns point estimates only.
+\code{"experimental_multiplier"} requests the pre-0.2.0 globally centered
+intervals with pooled matching, and is treated as \code{"multiplier"} with
+within-fold matching. Intervals for pooled matching carry a warning.}
 
 \item{bootstrap_seed}{Nonnegative integer multiplier seed (default 12345),
 or NULL to continue the post-learner stream for legacy reproduction.}
@@ -149,14 +168,29 @@ or NULL to continue the post-learner stream for legacy reproduction.}
 \item{fold_id}{Optional integer fold labels, one per original input row.
 Labels must be consecutive from 1. If supplied, the number of folds is
 inferred unless \code{folds} is also supplied, in which case they must agree.}
+
+\item{matching_scope}{\code{"fold"} (default) matches every observation only
+within its own evaluation fold, on unscaled log-ratio coordinates;
+\code{"pooled"} reproduces the pre-0.2.0 pooled matching. See Details.}
+
+\item{fold_assignment}{\code{"random"} (default) or \code{"stratified"} (balances
+every arm across folds; the pre-0.2.0 default). Ignored when \code{fold_id} is
+supplied.}
+
+\item{alr_reference}{Treatment level used as the denominator of the
+log-ratio matching coordinates with \code{matching_scope = "fold"}. \code{NULL}
+(default) uses the last observed treatment level. It defines the matching
+distance only; contrasts are reported against \code{treatment_ref}.}
+
+\item{level}{Confidence level of the intervals (default 0.95).}
 }
 \value{
 An object of class \code{bcgpsm}. It remains a list with the
 backward-compatible components:
 \describe{
 \item{estimate}{Named numeric vector of bias-corrected ATE estimates for each contrast.}
-\item{ci_lower}{NULL by default; named experimental lower 95\% bounds after inference opt-in.}
-\item{ci_upper}{NULL by default; named experimental upper 95\% bounds after inference opt-in.}
+\item{ci_lower}{Named lower interval bounds at \code{level}; NULL when \code{inference = "none"}.}
+\item{ci_upper}{Named upper interval bounds at \code{level}; NULL when \code{inference = "none"}.}
 }
 The object also records compact analysis metadata as an attribute and has
 standard \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=plot]{plot()}}, \code{\link[=coef]{coef()}}, \code{\link[=confint]{confint()}}, and
@@ -166,11 +200,13 @@ predictions, actual donor graph, distances, weights, and contributions.
 \code{\link[=matching_diagnostics]{matching_diagnostics()}} summarizes that design without refitting.
 }
 \description{
-Implements pooled generalized propensity score matching with cross-fitted
-nuisance predictions. This is a research framework: point estimation is the
-default, and stored-contribution multiplier intervals require explicit
-experimental opt-in. GPS models include multinomial logistic regression,
-GBM, GAM, XGBoost, and ranger. Flexible learners require optional packages.
+Implements the bias-corrected generalized propensity score (GPS) matching
+estimator of the companion methodological manuscript: cross-fitted nuisance
+models, nearest-neighbor matching within each evaluation fold on the
+estimated log-ratio coordinates of the GPS, bias correction with out-of-fold
+outcome models, and fold-centered multiplier intervals. GPS models include
+multinomial logistic regression, GBM, GAM, XGBoost, and ranger. Flexible
+learners require optional packages.
 }
 \details{
 \code{BC.GPSM()} is the preferred entry point from version 0.1.0.9002.
@@ -187,16 +223,41 @@ folds. \code{"unadjusted"} sets all outcome predictions to zero and gives plain
 matching on the selected coordinates. \code{"none"} is a deprecated alias for
 \code{"intercept"}, with a warning. Other choices fit covariate outcome models.
 
-The unpublished methodological manuscript permits full-sample matching
-under explicit stability conditions. Those conditions, including the
-stronger requirements for inference, have not been verified for this
-implementation's pooled fold-specific predictions. General variance and
-bootstrap validity remain unestablished. \code{inference = "experimental_multiplier"} emits a
-warning and computes nominal pointwise 95 percent intervals from centered
-multipliers on frozen contributions. An exact donor-reallocation identity,
-conditional multiplier variance, or bias control alone does not establish
-sampling validity. Clustered and simultaneous inference are unsupported;
-residual calibration, multinomial weights, XGBoost, and ranger are experimental.
+\strong{Estimator (default, \code{matching_scope = "fold"}).} The sample is split at
+random into \code{folds} evaluation folds (two by default). For each fold, the
+GPS and the treatment-specific outcome models are fitted on the other folds
+and applied to the fold. Every observation is then matched only to
+observations of the target arm in its own fold, by Euclidean distance on the
+estimated log-ratio coordinates \eqn{\log(\hat e_t / \hat e_r)}, where
+\eqn{r} is \code{alr_reference} (the last treatment level by default). Fitted
+probabilities are floored at \code{1e-12} and renormalized; the coordinates are
+neither capped nor scaled. Equal distances are resolved by the lowest row
+index. The estimate averages the bias-corrected contributions over all
+observations, which weights the fold estimates by fold size. This is the
+estimator whose double robustness, multiplier bootstrap and bias-aware
+interval the methodological manuscript establishes.
+
+\strong{Inference.} By default (\code{inference = "multiplier"}), intervals are basic
+(reverse-percentile) multiplier intervals at \code{level}: the contributions are
+centered within folds and perturbed with independent Exp(1) - 1 multipliers
+(or N(0, 1) with \code{boot_weight = "normal"}), holding the fitted models and the
+matches fixed. They are asymptotically valid when the remaining matching
+bias is negligible relative to sampling error, which requires an accurate
+outcome model or a small matching remainder. \code{\link[=bias_aware_interval]{bias_aware_interval()}} widens
+them for a stated bound on that bias. Clustered and simultaneous inference
+are unsupported.
+
+\strong{Pooled matching (\code{matching_scope = "pooled"}).} This reproduces the
+estimator of versions before 0.2.0: one match over the pooled out-of-fold
+predictions, probabilities floored at \code{1e-6}, log-ratios relative to
+\code{treatment_ref} capped at +/-10 and standardized, \code{RANN::nn2()} tie order,
+and globally centered multipliers labelled experimental. The methodological
+manuscript's results do not cover it. Results of earlier versions are
+reproduced with \code{matching_scope = "pooled"}, \code{folds = 5},
+\code{fold_assignment = "stratified"} and \code{inference = "none"} (or
+\code{"experimental_multiplier"} with \code{nboot = 500} for their intervals).
+Residual calibration, multinomial weights, XGBoost, and ranger remain
+experimental.
 
 Treatment, covariate, and outcome indices must identify distinct named
 columns. Missing outcomes are rejected; rows missing treatment or covariates
@@ -207,11 +268,15 @@ is applied before nuisance fitting and matching, regardless of factor order.
 Encode other factor outcomes explicitly as numeric 0/1. Nonfinite outcomes
 are rejected. Each arm needs at least \code{match_ratio} potential donors.
 
-Generated folds are stratified and require at least \code{folds} observations in
-every arm. Supplied folds need at least one retained evaluation observation
-per fold and at least one training observation per arm in every split;
-evaluation folds need not contain every arm. Learners may impose additional
-sample-size requirements. Supplied labels refer to the original input rows.
+Random folds (the default) assign observations by a seeded permutation that
+does not depend on the data, as the methodological manuscript assumes.
+Stratified folds balance every arm across folds (the default before 0.2.0).
+Generated folds require at least \code{folds} observations in every arm, every
+training split must contain every arm, and with within-fold matching every
+fold must contain at least \code{match_ratio} observations of every arm that has
+recipients in it. Supplied folds need at least one retained evaluation
+observation per fold. Learners may impose additional sample-size
+requirements. Supplied labels refer to the original input rows.
 
 Caller RNG state is restored on return or error. Fold generation, nuisance
 fitting, and multiplier draws use their recorded seeds. \code{bootstrap_seed = NULL}
@@ -221,12 +286,12 @@ The default bootstrap seed isolates these draws. The legacy \code{hist = TRUE}
 option fits a separate full-sample GPS display and emits a warning; use
 \code{\link[=matching_diagnostics]{matching_diagnostics()}} to inspect the retained out-of-fold design.
 
-Zero-variance GPS coordinates contribute zero distance. Nonzero coordinate
-scaling and \code{RANN::nn2()} equal-distance ordering are retained. Zero or
-near-constant coordinates, substantial duplicate donor coordinates, and
-severe weight concentration produce operational warnings; see
-\code{\link[=matching_diagnostics]{matching_diagnostics()}}. Warnings are not statistical decision thresholds,
-and their absence does not establish stability or adequate overlap.
+With pooled matching, zero-variance GPS coordinates contribute zero distance
+after scaling. Zero or near-constant coordinates, substantial duplicate donor
+coordinates, and severe weight concentration produce operational warnings;
+see \code{\link[=matching_diagnostics]{matching_diagnostics()}}. Warnings are not statistical decision
+thresholds, and their absence does not establish stability or adequate
+overlap.
 }
 \examples{
 set.seed(1)
@@ -252,4 +317,12 @@ fit <- BC.GPSM(
 )
 
 fit$estimate
+}
+\references{
+Zhang, M., Liu, Q. and Liu, Y. (2026). Bias-corrected
+generalized propensity score matching with multiple treatment groups.
+Unpublished manuscript.
+}
+\seealso{
+\code{\link[=bias_aware_interval]{bias_aware_interval()}}, \code{\link[=matching_design]{matching_design()}}, \code{\link[=BC.GPSM.binary]{BC.GPSM.binary()}}
 }

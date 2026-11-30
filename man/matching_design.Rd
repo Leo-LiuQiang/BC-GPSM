@@ -12,9 +12,12 @@ matching_design(object)
 \value{
 A list with retained input \code{row_index}, \code{treatment}, \code{outcome}, and
 \code{covariates}; evaluation \code{fold_id}; \code{probabilities_raw} and \code{probabilities}
-(observations by treatments); \code{loggps_raw} and capped \code{loggps} (observations
-by nonreference treatments); \code{outcome_predictions} (treatments by observations);
-and the actual scaled/whitened matching \code{coordinates}.
+(observations by treatments); \code{loggps_raw} and \code{loggps} (observations by
+log-ratio coordinates, labelled in \code{coordinate_labels} against
+\code{coordinate_reference}; \code{loggps} is capped only for pooled matching);
+\code{outcome_predictions} (treatments by observations); \code{matching_scope}; and
+the actual matching \code{coordinates} (unscaled for within-fold matching,
+scaled or whitened for pooled matching).
 \code{matches} and \code{distances} are lists by target treatment, each an observations
 by donors matrix. Indices refer to retained rows; use \code{row_index} to map them
 to the input. Target-arm observations store their own index and distance zero
@@ -38,7 +41,9 @@ components are preserved; the design is stored as an attribute.
 \details{
 Saving the fitted object also saves its retained analysis variables and
 observation-level design. Older objects without a stored design must be
-refitted to use this accessor. Equal-distance donor selection follows
-\code{RANN::nn2()} on the supplied row order; exact ties need not be invariant to
-reordering. Inspect the stored graph when ties matter.
+refitted to use this accessor. Within-fold matching selects every donor from
+the recipient's own fold and resolves equal distances by the lowest row
+index. Pooled matching follows \code{RANN::nn2()} on the supplied row order, so
+its exact ties need not be invariant to reordering. Inspect the stored graph
+when ties matter.
 }

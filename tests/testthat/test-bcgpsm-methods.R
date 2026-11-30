@@ -14,13 +14,12 @@ make_bcgpsm_fit <- function(seed = 601, ...) {
       gps_seed = 603,
       outcome_seed = 604,
       nboot = 20,
-      boot_weight = "exp",
-      inference = "experimental_multiplier"
+      boot_weight = "exp"
     ),
     list(...),
     keep.null = TRUE
   )
-  expect_warning_value(do.call(dr_gpsm, args), "Experimental nominal pointwise")
+  do.call(dr_gpsm, args)
 }
 
 test_that("dr_gpsm returns a backward-compatible classed list", {
@@ -122,7 +121,7 @@ test_that("confint supports named and positional contrast selection", {
 
   expect_error(confint(fit, "unknown"), "Unknown contrast")
   expect_error(confint(fit, 0), "valid contrast names or integer positions")
-  expect_error(confint(fit, level = 0.90), "only the 95% interval")
+  expect_error(confint(fit, level = 0.90), "stores the 95% intervals")
 })
 
 test_that("plot.bcgpsm returns a labeled forest plot", {

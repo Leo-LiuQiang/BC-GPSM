@@ -11,14 +11,20 @@ design_fixture <- function() {
 }
 
 fit_design_fixture <- function(dat = design_fixture(), match_ratio = 1L,
-                               outcome_model = "lm", covariate = 2:3) {
-  expect_warning_value(dr_gpsm(
+                               outcome_model = "lm", covariate = 2:3,
+                               matching_scope = "fold") {
+  args <- list(
     dat, treatment = 1L, treatment_ref = "A", covariate = covariate,
     outcome = match("y", names(dat)), gps_model = "logit",
     outcome_model = outcome_model, folds = 3L, fold_seed = 1702L,
     gps_seed = 1703L, outcome_seed = 1704L, match_ratio = match_ratio,
-    nboot = 29L, boot_weight = "exp", inference = "experimental_multiplier"
-  ), "Experimental nominal pointwise")
+    nboot = 29L, boot_weight = "exp", matching_scope = matching_scope
+  )
+  if (matching_scope == "pooled") {
+    return(expect_warning_value(do.call(dr_gpsm, c(args, inference = "experimental_multiplier")),
+                                "Experimental nominal pointwise"))
+  }
+  do.call(dr_gpsm, args)
 }
 
 # Recipient-level bias-corrected imputation is independent of the donor-count
@@ -79,7 +85,7 @@ test_that("donor contributions equal recipient imputation with fold-varying pred
 })
 
 test_that("stored donor distances equal the actual globally scaled GPS geometry", {
-  fit <- fit_design_fixture(match_ratio = 3L)
+  fit <- fit_design_fixture(match_ratio = 3L, matching_scope = "pooled")
   d <- matching_design(fit)
   centered <- sweep(d$loggps, 2L, colMeans(d$loggps), "-")
   coordinates <- sweep(centered, 2L, apply(d$loggps, 2L, stats::sd), "/")
@@ -106,6 +112,30 @@ test_that("stored donor distances equal the actual globally scaled GPS geometry"
                  expected, tolerance = 1e-12)
     expect_identical(unname(d$matches[[k]][recipients, , drop = FALSE]),
                      expected_donors)
+  }
+})
+
+test_that("within-fold donors are the nearest same-fold donors on unscaled coordinates", {
+  fit <- fit_design_fixture(match_ratio = 3L)
+  d <- matching_design(fit)
+  expect_identical(d$matching_scope, "fold")
+  expect_identical(d$coordinate_reference, "C")
+  expect_equal(unname(d$coordinates), unname(d$loggps), tolerance = 0, ignore_attr = TRUE)
+  expect_equal(unname(d$loggps), unname(d$loggps_raw), tolerance = 0, ignore_attr = TRUE)
+  expect_equal(unname(d$loggps[, 1L]),
+               unname(log(d$probabilities[, "A"] / d$probabilities[, "C"])), tolerance = 1e-12)
+  for (k in seq_along(d$matches)) {
+    level <- levels(d$treatment)[k]
+    for (i in which(d$treatment != level)) {
+      pool <- which(d$treatment == level & d$fold_id == d$fold_id[i])
+      dist <- sqrt(rowSums(sweep(d$coordinates[pool, , drop = FALSE], 2L, d$coordinates[i, ], "-")^2))
+      o <- order(dist, pool)[1:3]
+      expect_identical(unname(d$matches[[k]][i, ]), pool[o])
+      expect_equal(unname(d$distances[[k]][i, ]), dist[o], tolerance = 1e-12)
+    }
+    for (b in unique(d$fold_id)) {
+      expect_equal(sum(d$weights[k, d$fold_id == b]), sum(d$fold_id == b))
+    }
   }
 })
 
@@ -258,7 +288,7 @@ test_that("design retention preserves legacy fields and legacy objects fail clea
 })
 
 test_that("stored multiplier state replays intervals from centered contributions", {
-  fit <- fit_design_fixture()
+  fit <- fit_design_fixture(matching_scope = "pooled")
   d <- matching_design(fit)
   original_rng <- .Random.seed
   on.exit(assign(".Random.seed", original_rng, envir = .GlobalEnv), add = TRUE)
@@ -276,4 +306,25 @@ test_that("stored multiplier state replays intervals from centered contributions
                tolerance = 1e-12)
   expect_equal(unname(fit$ci_upper), unname(fit$estimate - lower_quantile),
                tolerance = 1e-12)
+})
+
+test_that("stored multiplier state replays the fold-centered intervals", {
+  fit <- fit_design_fixture()
+  d <- matching_design(fit)
+  expect_identical(d$bootstrap$centering, "fold")
+  original_rng <- .Random.seed
+  on.exit(assign(".Random.seed", original_rng, envir = .GlobalEnv), add = TRUE)
+  assign(".Random.seed", d$bootstrap$rng_state, envir = .GlobalEnv)
+  n <- ncol(d$tau)
+  draws <- matrix(stats::rexp(n * d$bootstrap$nboot), nrow = n) - 1
+  centered <- d$tau
+  for (b in unique(d$fold_id)) {
+    ids <- d$fold_id == b
+    centered[, ids] <- d$tau[, ids] - rowMeans(d$tau[, ids, drop = FALSE])
+  }
+  deltas <- centered %*% draws / n
+  lower_quantile <- apply(deltas, 1L, stats::quantile, probs = 0.025, names = FALSE)
+  upper_quantile <- apply(deltas, 1L, stats::quantile, probs = 0.975, names = FALSE)
+  expect_equal(unname(fit$ci_lower), unname(fit$estimate - upper_quantile), tolerance = 1e-12)
+  expect_equal(unname(fit$ci_upper), unname(fit$estimate - lower_quantile), tolerance = 1e-12)
 })
