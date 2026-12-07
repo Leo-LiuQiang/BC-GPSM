@@ -21,10 +21,13 @@ the standard R methods available for its fitted objects. The example uses
 simulated data with three treatment groups, six baseline covariates, and a
 continuous outcome.
 
-`BC.GPSM()` is the preferred entry point in version 0.1.0.9002. The earlier
-`dr_gpsm()` name remains an alias of the same function, so existing calls
-continue to work. Historical replication archives keep their producing
-package versions and original entry-point name.
+From version 0.2.0, `BC.GPSM()` fits the estimator of the companion
+methodological manuscript (Zhang, Liu and Liu, 2026) by default: two random
+cross-fitting folds, matching within each evaluation fold on the unscaled
+log-ratio coordinates of the generalized propensity score, bias correction with
+out-of-fold outcome models, and fold-centered multiplier intervals. The earlier
+`dr_gpsm()` name remains an alias of the same function. Historical replication
+archives keep their producing package versions and original entry-point name.
 
 ```{r setup, include=FALSE}
 library(BC.GPSM)
@@ -89,9 +92,7 @@ fit <- BC.GPSM(
   covariate = 2:7,
   outcome = 8,
   gps_model = "logit",
-  outcome_model = "lm",
-  folds = 5,
-  inference = "none"
+  outcome_model = "lm"
 )
 
 fit
@@ -100,35 +101,62 @@ summary(fit)
 
 The concise print method is intended for interactive work, while `summary()`
 records the retained sample size, treatment-arm counts, nuisance models,
-matching specification, and multiplier-bootstrap settings. The three list names remain available; `fit$ci_lower` and `fit$ci_upper`
-are NULL unless experimental inference was explicitly requested.
+matching specification, and multiplier-bootstrap settings. The three list names
+remain available; `fit$ci_lower` and `fit$ci_upper` hold the fold-centered
+multiplier intervals, and are NULL when `inference = "none"`.
 
-## Experimental Inference and Reproducible Randomness
+## Intervals and Bias-Aware Sensitivity
 
-Point estimates are the default. `confint()` never computes intervals implicitly.
-To study the stored-contribution multiplier procedure, explicitly opt in:
+The intervals are basic multiplier intervals at `level` (0.95 by default): the
+contributions are centered within folds and perturbed with independent
+Exp(1) - 1 multipliers, holding the fitted models and matches fixed. The
+methodological manuscript shows that they are asymptotically valid when the
+remaining matching bias is negligible relative to sampling error. With three or
+more treatments that bias can be of the same order as the standard error unless
+the outcome model is accurate, so the manuscript pairs the interval with a
+bias-aware version. `bias_aware_interval()` widens each interval by
+$\Delta D / h_0 + 2c$, where $D$ is the observed average match
+distance of the two arms, $\Delta$ bounds how much the conditional mean
+residual can change over a log-ratio distance of $h_0$, and $c$ bounds
+the error that can remain with exact matches. `bias_aware_grid()` evaluates the
+manuscript's grid, with $\Delta$ and $c$ as fractions of the outcome
+standard deviation:
 
-```{r experimental-inference}
-experimental_fit <- BC.GPSM(
-  dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
-  outcome_model = "lm", folds = 5,
-  inference = "experimental_multiplier", nboot = 50,
-  boot_weight = "exp", bootstrap_seed = 12345
-)
-confint(experimental_fit)
+```{r bias-aware}
+confint(fit)
+bias_aware_interval(fit, residual_change = 0.1 * sd(dat$y))
+grid <- bias_aware_grid(fit)
+grid[grid$contrast == "CvA", c("residual_change_sd", "approximation_error_sd",
+                               "radius", "lower", "upper")]
 ```
 
-This call warns that general bootstrap validity for pooled matching remains
-unestablished. The small draw count illustrates the interface. More draws reduce
-Monte Carlo error in conditional quantiles; they do not validate inference.
-Print, summary and plot methods label requested intervals as experimental.
+These bounds are assumptions of a sensitivity analysis, not quantities the data
+estimate. `inference = "none"` returns point estimates only, and `confint()`
+never computes intervals implicitly.
+
+The pooled matching of versions before 0.2.0 remains available. The following
+call reproduces those versions' estimates; its intervals, if requested, carry a
+warning because the manuscript's results do not cover pooled matching:
+
+```{r pooled-legacy}
+pooled_fit <- BC.GPSM(
+  dat, treatment = 1, treatment_ref = "A", covariate = 2:7, outcome = 8,
+  outcome_model = "lm", matching_scope = "pooled", folds = 5,
+  fold_assignment = "stratified", inference = "none"
+)
+rbind(within_fold = coef(fit), pooled = coef(pooled_fit))
+```
+
+## Reproducible Randomness
 
 `fold_seed`, `gps_seed`, `outcome_seed` and `bootstrap_seed` control separate
 stages, and fitting restores the caller's RNG state even after an error.
 Use `fold_id` to supply consecutive integer labels for all original input rows;
 complete-case filtering subsets these labels. Every retained evaluation fold
-must be nonempty and every training split must contain all treatments. A held-out
-fold need not contain all treatments. Explicit `folds` must agree with the labels.
+must be nonempty and every training split must contain all treatments. With
+within-fold matching, every fold must also contain at least `match_ratio`
+observations of each treatment that has recipients in it. Explicit `folds` must
+agree with the labels.
 `bootstrap_seed = NULL` deliberately continues the post-learner RNG stream for
 legacy reproduction and makes draws sensitive to learner RNG consumption.
 
@@ -145,10 +173,10 @@ stable interfaces for extracting, reporting, and plotting the results:
 
 | Operation | Result |
 |:--|:--|
-| `print(fit)` | Pairwise estimates, with experimental limits only if requested |
+| `print(fit)` | Pairwise estimates with their fold-centered multiplier intervals |
 | `summary(fit)` | Analysis sample, treatment arms, nuisance models, matching, and bootstrap settings |
 | `coef(fit)` | Named pairwise treatment-effect estimates |
-| `confint(fit)` | Stored experimental limits after opt-in; errors for point-only fits |
+| `confint(fit)` | Stored interval limits at the fitted level; errors for point-only fits |
 | `nobs(fit)` | Number of observations retained for analysis |
 | `as.data.frame(fit)` | Tidy one-row-per-contrast result table |
 | `plot(fit)` | Treatment-contrast forest plot |
@@ -156,7 +184,7 @@ stable interfaces for extracting, reporting, and plotting the results:
 ```{r fitted-object-methods}
 class(fit)
 coef(fit)
-# No confidence limits are present in this point-only fit.
+confint(fit)
 nobs(fit)
 as.data.frame(fit)
 ```
@@ -171,10 +199,9 @@ fit_summary$arm_counts
 fit_summary$settings
 ```
 
-Existing estimate extraction remains available. Scripts that require interval
-bounds must now request experimental inference explicitly. For
-example, the standard coefficient extractor and the legacy estimate component
-contain the same named vector:
+Existing estimate extraction remains available. For example, the standard
+coefficient extractor and the legacy estimate component contain the same named
+vector:
 
 ```{r backward-compatibility}
 identical(coef(fit), fit$estimate)
@@ -182,20 +209,15 @@ identical(coef(fit), fit$estimate)
 
 ## Plot Treatment Contrasts
 
-```{r plot-treatment-contrasts, fig.alt="Point estimates of the three pairwise treatment contrasts and a vertical reference line at zero."}
+```{r plot-treatment-contrasts, fig.alt="Point estimates and fold-centered multiplier intervals of the three pairwise treatment contrasts, with a vertical reference line at zero."}
 plot(fit)
 ```
 
-The smaller bootstrap count above keeps the example quick to run. The primary
-manuscript applications use five folds and 4,000 exponential draws. Larger
-counts reduce Monte Carlo error in interval endpoints; they do not establish
-statistical validity. The intervals are nominal and pointwise. General variance
-and bootstrap validity for the implemented pooled estimator remain unestablished,
-and causal coverage requires a valid sampling approximation as well as negligible
-remaining bias. The unpublished methodological manuscript permits full-sample
-matching under explicit stability conditions. Those conditions, including the
-stronger requirements for inference, have not been verified for the package's
-pooled fold-specific predictions. Clustered and simultaneous inference are unsupported.
+The example uses the default 999 multiplier draws; 2,000 to 4,000 draws reduce
+Monte Carlo error in final interval endpoints. The intervals are pointwise, and
+causal coverage requires negligible remaining bias as well as the sampling
+approximation; the bias-aware interval above addresses the former. Clustered and
+simultaneous inference are unsupported.
 
 ## Inspect the Actual Matching Design
 
@@ -225,8 +247,8 @@ cross-arm reuse count divided by the number of donors. The weights for each
 target arm sum to the analysis sample size, including when `match_ratio > 1`.
 Balance compares the corresponding weighted covariate means using fixed
 pre-match pooled standard deviations. It describes the matching design, not
-outcome-regression adjustment or identification. Equal-distance donors follow
-the `RANN` implementation and input row order.
+outcome-regression adjustment or identification. Within-fold matching resolves
+equal distances by the lowest row index.
 
 ```{r retained-balance, fig.alt="Maximum pairwise absolute standardized mean differences before matching and under the actual retained donor weights."}
 ggplot2::ggplot(diagnostics$balance_max,
@@ -298,13 +320,17 @@ Start with transparent models:
 - `gps_model = "logit"` for multinomial logistic GPS estimation;
 - `outcome_model = "lm"` for a simple outcome-regression adjustment;
 - `treatment_ref` set explicitly when a natural control group exists;
-- `boot_weight = "exp"` for the empirically evaluated multiplier procedure.
+- `folds = 2` and within-fold matching (the defaults), as in the methodological
+  manuscript;
+- `boot_weight = "exp"` for Exp(1) - 1 multipliers.
 
 `outcome_model` is required. `"intercept"` uses training-arm means separately
 within folds; this adjustment need not cancel across folds. `"unadjusted"`
 sets augmentation to zero. The deprecated `"none"` alias selects `"intercept"`
-with a warning. Five folds, exponential weights and point-only inference are
-the defaults. Multinomial weights remain experimental.
+with a warning. Two random folds, within-fold matching, exponential multipliers
+and fold-centered intervals are the defaults. Each within-fold donor pool holds
+about n / `folds` observations, so more folds lengthen the matches and increase
+the matching bias. Multinomial weights are available only with pooled matching.
 
 Then compare sensitivity to more flexible nuisance models such as `gbm`,
 `rf`, or `gam` when the sample size is large enough to support them.
@@ -340,6 +366,7 @@ settings whenever results are shared.
 | Missing values in `outcome` | Remove or impute missing outcomes before fitting. |
 | Too few observations for `folds` | Reduce `folds`, combine or remove the rare treatment arm, or use more data. |
 | Too few donors for `match_ratio` | Reduce `match_ratio` or increase the affected treatment arm. |
+| A fold has too few observations in an arm | Within-fold matching needs at least `match_ratio` donors of every arm in every fold; use `fold_assignment = "stratified"`, fewer folds, or more data. |
 | A nonnumeric outcome with `outcome_model = "lm"` | Encode binary outcomes as numeric 0/1, or select a model that supports factor outcomes. |
 | A required optional package | Install the package named in the error and rerun the call. |
 
@@ -356,13 +383,14 @@ size do not establish representativeness. Zero denominators give zero SMD for
 zero differences and infinite SMD otherwise.
 
 `multiplier$conditional_sd` is exactly `sqrt(sum((g - mean(g))^2)) / n` for each
-stored contrast contribution vector, for both exponential and multinomial
-centered weights. This is conditional variation of frozen contributions, not a
-validated sampling standard error. It is available even when no intervals are
-requested.
+stored contrast contribution vector. For within-fold fits `mean(g)` is the mean
+of each observation's own fold, which gives the multiplier standard error of the
+estimator; for pooled fits it is the overall mean. It is available even when no
+intervals are requested.
 
-Zero-variance GPS coordinates contribute zero distance; nonzero scaling and
-RANN's existing tie selection are unchanged. Nearconstant coordinates are flagged
+With pooled matching, zero-variance GPS coordinates contribute zero distance
+after scaling, and ties follow RANN; within-fold matching uses unscaled
+coordinates and the lowest row index. Nearconstant coordinates are flagged
 when their positive SD is at most `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`.
 Additional operational flags identify duplicate donor-coordinate fractions of
 at least 25%, a largest donor weight share of at least 50% with at least 10 donors,

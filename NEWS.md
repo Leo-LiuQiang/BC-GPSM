@@ -1,3 +1,81 @@
+# BC.GPSM 0.2.0
+
+## The within-fold estimator is now the default
+
+* `BC.GPSM()` and `BC.GPSM.binary()` now fit the estimator of the companion
+  methodological manuscript (Zhang, Liu and Liu, 2026) by default:
+  * two cross-fitting folds (`folds = 2`), assigned at random
+    (`fold_assignment = "random"`);
+  * every observation matched only to observations in its own evaluation fold
+    (`matching_scope = "fold"`);
+  * matching on the unscaled, uncapped log-ratio coordinates of the GPS, with
+    probabilities floored at `1e-12`;
+  * a log-ratio reference `alr_reference` (default: the last treatment level),
+    separate from the contrast reference `treatment_ref`;
+  * equal distances resolved by the lowest row index.
+* Given the same folds and nuisance predictions, the default reproduces the
+  manuscript's reference implementation exactly, including its multiplier
+  intervals for the same seed.
+* Intervals are now computed by default (`inference = "multiplier"`). They are
+  basic multiplier intervals from contributions centered within folds, with
+  Exp(1) - 1 multipliers (or N(0, 1), `boot_weight = "normal"`), 999 draws by
+  default (`nboot = 999`), and a new `level` argument. `BC.GPSM.binary()` also
+  offers fold-centered delta-method intervals (`inference = "wald"`).
+  `inference = "none"` returns point estimates only.
+* New `bias_aware_interval()`, `bias_aware_grid()` and `bias_distance()` widen
+  the multiplier intervals for a stated bound on the matching bias, following
+  the manuscript's bias-aware interval.
+* Within-fold matching needs at least `match_ratio` observations of every arm
+  in every fold; an informative error says so.
+
+## Reproducing earlier results
+
+* `matching_scope = "pooled"` keeps the previous estimator: one match over the
+  pooled out-of-fold predictions, a `1e-6` probability floor, log-ratios
+  relative to `treatment_ref` capped at +/-10 and standardized, RANN tie order,
+  and globally centered multipliers labelled experimental.
+* Results of 0.1.0.9003 and earlier are reproduced exactly with
+  `matching_scope = "pooled"`, `folds = 5`, `fold_assignment = "stratified"`
+  and `inference = "none"`, or `inference = "experimental_multiplier"` with
+  `nboot = 500` for their intervals. `two_step_calibration` and multinomial
+  weights remain available only with pooled matching.
+
+## Other changes
+
+* `gps_matching()` gains `fold_id`, `coordinates`, `scale_coordinates` and
+  `ties`; its defaults are unchanged.
+* `confint()` returns the intervals at the fitted level. Print and summary
+  methods report the matching scope, fold assignment and log-ratio reference.
+  `matching_diagnostics()` reports the fold-centered multiplier standard
+  deviation for within-fold fits.
+* The documentation now describes the methodological manuscript of 26 November
+  2026, which analyses the within-fold estimator. The earlier statement that it
+  permits full-sample matching under stability conditions has been removed.
+
+## Changes since 0.1.0.9002 that were not yet released
+
+
+* Fix `gps_model = "xgboost"` with xgboost 3.x. Its `predict()` already
+  returns the multiclass probabilities as an n x K matrix, which the GPS
+  backend reshaped a second time, scrambling the rows: the fitted GPS was
+  unrelated to the covariates (rank correlation with the true GPS about 0 in
+  simulations), and row renormalisation hid it. Both `BC.GPSM()` and
+  `BC.GPSM.binary()` were affected. Results with xgboost < 3, and with every
+  other GPS model, are unchanged. A new test checks the GPS against the truth.
+
+* Add `BC.GPSM.binary()` for binary outcomes. It uses the same cross-fitted
+  GPS matching as `BC.GPSM()` with probability outcome models (logistic
+  regression with optional `outcome_formula`, GAM, random forest, GBM,
+  XGBoost, ranger) and reports treatment-specific marginal risks, risk
+  differences, risk ratios and marginal odds ratios. The bias-corrected risk
+  difference equals the `BC.GPSM()` ATE for identical settings. A bounded,
+  TMLE-style targeted variant (matching-weighted logistic fluctuation) is
+  computed alongside. Boundary cases are flagged rather than clipped.
+  Intervals follow `BC.GPSM()` (fold-centered multiplier intervals by default,
+  or delta-method intervals with `inference = "wald"`), on the log scale for
+  ratios. Fitted objects inherit from `bcgpsm`, so `matching_design()`,
+  `matching_diagnostics()` and the bias-aware functions apply.
+
 # BC.GPSM 0.1.0.9002
 
 * Introduce `BC.GPSM()` as the preferred entry point. `dr_gpsm()` remains a

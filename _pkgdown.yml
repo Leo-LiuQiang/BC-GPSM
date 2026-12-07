@@ -3,12 +3,12 @@ url: https://leo-liuqiang.github.io/BC-GPSM/
 home:
   title: Bias Corrected Generalized Propensity Score Matching
   description: >
-    Research framework for pooled bias-corrected generalized propensity score
-    matching with binary or multi-valued treatments. Point estimates are the
-    default; nominal pointwise multiplier intervals require explicit
-    experimental opt-in, and general bootstrap validity remains unestablished.
-    Retained-design accessors expose folds, donors, weights and diagnostics.
-    Flexible learners are optional; XGBoost and ranger remain experimental.
+    Bias-corrected generalized propensity score matching for binary or
+    multi-valued treatments: cross-fitted nuisance models, matching within
+    each evaluation fold on the log-ratio coordinates of the GPS, and
+    fold-centered multiplier and bias-aware intervals. Retained-design
+    accessors expose folds, donors, weights and diagnostics. Flexible learners
+    are optional; XGBoost and ranger remain experimental.
 
 template:
   bootstrap: 5
@@ -60,6 +60,15 @@ reference:
   contents:
   - BC.GPSM
   - bcgpsm-methods
+- title: Bias-aware intervals
+  desc: Widen the fold-centered multiplier intervals for a stated bound on the matching bias.
+  contents:
+  - bias-aware
+- title: Binary outcomes
+  desc: Marginal risks, risk differences, risk ratios and marginal odds ratios with bias-corrected or targeted matching.
+  contents:
+  - BC.GPSM.binary
+  - bcgpsm-binary-methods
 - title: Diagnostics
   desc: Inspect the retained matching design, overlap, balance, distances, and donor reuse.
   contents:

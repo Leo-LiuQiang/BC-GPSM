@@ -73,6 +73,8 @@ test_that("dr_gpsm runs two-step calibration deterministically", {
     dat,
     treatment_ref = "A",
     two_step_calibration = TRUE,
+    matching_scope = "pooled",
+    inference = "none",
     outcome_params = list(two_step = list(lambda = 0.1))
   )
 
@@ -129,10 +131,10 @@ test_that("dr_gpsm handles viable rare arms and rejects impossible folds", {
 
 test_that("bootstrap intervals are ordered and preserve expected contrast signs", {
   dat <- make_strong_effect_data(n_per_arm = 35, seed = 311)
-  fit <- expect_warning_value(do.call(
+  fit <- do.call(
     dr_gpsm,
-    reliability_args(dat, treatment_ref = "A", nboot = 50, inference = "experimental_multiplier")
-  ), "Experimental nominal pointwise")
+    reliability_args(dat, treatment_ref = "A", nboot = 50)
+  )
   expect_length(fit$ci_lower, 3L)
 
   expect_named(fit$estimate, c("BvA", "CvA", "CvB"))

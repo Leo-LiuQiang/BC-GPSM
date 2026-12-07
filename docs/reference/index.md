@@ -18,6 +18,32 @@ methods.
   [`plot(`*`<bcgpsm>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-methods.md)
   : Methods for BC.GPSM fitted objects
 
+## Bias-aware intervals
+
+Widen the fold-centered multiplier intervals for a stated bound on the
+matching bias.
+
+- [`bias_distance()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
+  [`bias_aware_interval()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
+  [`bias_aware_grid()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
+  : Bias-aware intervals for the within-fold estimator
+
+## Binary outcomes
+
+Marginal risks, risk differences, risk ratios and marginal odds ratios
+with bias-corrected or targeted matching.
+
+- [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
+  : Bias-corrected GPS matching for binary outcomes
+- [`coef(`*`<bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  [`confint(`*`<bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  [`as.data.frame(`*`<bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  [`print(`*`<bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  [`summary(`*`<bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  [`print(`*`<summary.bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  [`plot(`*`<bcgpsm_binary>`*`)`](https://leo-liuqiang.github.io/BC-GPSM/reference/bcgpsm-binary-methods.md)
+  : Methods for BC.GPSM binary-outcome fits
+
 ## Diagnostics
 
 Inspect the retained matching design, overlap, balance, distances, and

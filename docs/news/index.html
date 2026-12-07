@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,43 @@
       <small>Source: <a href="https://github.com/Leo-LiuQiang/BC-GPSM/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="bcgpsm-020">BC.GPSM 0.2.0<a class="anchor" aria-label="anchor" href="#bcgpsm-020"></a></h2>
+<div class="section level3">
+<h3 id="the-within-fold-estimator-is-now-the-default-0-2-0">The within-fold estimator is now the default<a class="anchor" aria-label="anchor" href="#the-within-fold-estimator-is-now-the-default-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> and <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> now fit the estimator of the companion methodological manuscript (Zhang, Liu and Liu, 2026) by default:
+<ul><li>two cross-fitting folds (<code>folds = 2</code>), assigned at random (<code>fold_assignment = "random"</code>);</li>
+<li>every observation matched only to observations in its own evaluation fold (<code>matching_scope = "fold"</code>);</li>
+<li>matching on the unscaled, uncapped log-ratio coordinates of the GPS, with probabilities floored at <code>1e-12</code>;</li>
+<li>a log-ratio reference <code>alr_reference</code> (default: the last treatment level), separate from the contrast reference <code>treatment_ref</code>;</li>
+<li>equal distances resolved by the lowest row index.</li>
+</ul></li>
+<li>Given the same folds and nuisance predictions, the default reproduces the manuscript’s reference implementation exactly, including its multiplier intervals for the same seed.</li>
+<li>Intervals are now computed by default (<code>inference = "multiplier"</code>). They are basic multiplier intervals from contributions centered within folds, with Exp(1) - 1 multipliers (or N(0, 1), <code>boot_weight = "normal"</code>), 999 draws by default (<code>nboot = 999</code>), and a new <code>level</code> argument. <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> also offers fold-centered delta-method intervals (<code>inference = "wald"</code>). <code>inference = "none"</code> returns point estimates only.</li>
+<li>New <code><a href="../reference/bias-aware.html">bias_aware_interval()</a></code>, <code><a href="../reference/bias-aware.html">bias_aware_grid()</a></code> and <code><a href="../reference/bias-aware.html">bias_distance()</a></code> widen the multiplier intervals for a stated bound on the matching bias, following the manuscript’s bias-aware interval.</li>
+<li>Within-fold matching needs at least <code>match_ratio</code> observations of every arm in every fold; an informative error says so.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="reproducing-earlier-results-0-2-0">Reproducing earlier results<a class="anchor" aria-label="anchor" href="#reproducing-earlier-results-0-2-0"></a></h3>
+<ul><li>
+<code>matching_scope = "pooled"</code> keeps the previous estimator: one match over the pooled out-of-fold predictions, a <code>1e-6</code> probability floor, log-ratios relative to <code>treatment_ref</code> capped at +/-10 and standardized, RANN tie order, and globally centered multipliers labelled experimental.</li>
+<li>Results of 0.1.0.9003 and earlier are reproduced exactly with <code>matching_scope = "pooled"</code>, <code>folds = 5</code>, <code>fold_assignment = "stratified"</code> and <code>inference = "none"</code>, or <code>inference = "experimental_multiplier"</code> with <code>nboot = 500</code> for their intervals. <code>two_step_calibration</code> and multinomial weights remain available only with pooled matching.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-2-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/gps_matching.html">gps_matching()</a></code> gains <code>fold_id</code>, <code>coordinates</code>, <code>scale_coordinates</code> and <code>ties</code>; its defaults are unchanged.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns the intervals at the fitted level. Print and summary methods report the matching scope, fold assignment and log-ratio reference. <code><a href="../reference/matching_diagnostics.html">matching_diagnostics()</a></code> reports the fold-centered multiplier standard deviation for within-fold fits.</li>
+<li>The documentation now describes the methodological manuscript of 26 November 2026, which analyses the within-fold estimator. The earlier statement that it permits full-sample matching under stability conditions has been removed.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-since-that-were-not-yet-released-0-2-0">Changes since 0.1.0.9002 that were not yet released<a class="anchor" aria-label="anchor" href="#changes-since-that-were-not-yet-released-0-2-0"></a></h3>
+<ul><li><p>Fix <code>gps_model = "xgboost"</code> with xgboost 3.x. Its <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> already returns the multiclass probabilities as an n x K matrix, which the GPS backend reshaped a second time, scrambling the rows: the fitted GPS was unrelated to the covariates (rank correlation with the true GPS about 0 in simulations), and row renormalisation hid it. Both <code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> and <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> were affected. Results with xgboost &lt; 3, and with every other GPS model, are unchanged. A new test checks the GPS against the truth.</p></li>
+<li><p>Add <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> for binary outcomes. It uses the same cross-fitted GPS matching as <code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> with probability outcome models (logistic regression with optional <code>outcome_formula</code>, GAM, random forest, GBM, XGBoost, ranger) and reports treatment-specific marginal risks, risk differences, risk ratios and marginal odds ratios. The bias-corrected risk difference equals the <code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> ATE for identical settings. A bounded, TMLE-style targeted variant (matching-weighted logistic fluctuation) is computed alongside. Boundary cases are flagged rather than clipped. Intervals follow <code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> (fold-centered multiplier intervals by default, or delta-method intervals with <code>inference = "wald"</code>), on the log scale for ratios. Fitted objects inherit from <code>bcgpsm</code>, so <code><a href="../reference/matching_design.html">matching_design()</a></code>, <code><a href="../reference/matching_diagnostics.html">matching_diagnostics()</a></code> and the bias-aware functions apply.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0.9002" id="bcgpsm-0109002">BC.GPSM 0.1.0.9002<a class="anchor" aria-label="anchor" href="#bcgpsm-0109002"></a></h2>
 <ul><li>Introduce <code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> as the preferred entry point. <code><a href="../reference/BC.GPSM.html">dr_gpsm()</a></code> remains a fully compatible exported alias of the same function, with unchanged arguments, defaults, numerical calculations, warnings and RNG behavior.</li>

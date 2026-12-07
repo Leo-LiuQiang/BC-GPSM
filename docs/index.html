@@ -15,9 +15,9 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="Bias Corrected Generalized Propensity Score Matching">
-<meta name="description" content="Research framework for pooled bias-corrected generalized propensity score matching with binary or multi-valued treatments. Point estimates are the default; nominal pointwise multiplier intervals require explicit experimental opt-in, and general bootstrap validity remains unestablished. Retained-design accessors expose folds, donors, weights and diagnostics. Flexible learners are optional; XGBoost and ranger remain experimental.
+<meta name="description" content="Bias-corrected generalized propensity score matching for binary or multi-valued treatments: cross-fitted nuisance models, matching within each evaluation fold on the log-ratio coordinates of the GPS, and fold-centered multiplier and bias-aware intervals. Retained-design accessors expose folds, donors, weights and diagnostics. Flexible learners are optional; XGBoost and ranger remain experimental.
 ">
-<meta property="og:description" content="Research framework for pooled bias-corrected generalized propensity score matching with binary or multi-valued treatments. Point estimates are the default; nominal pointwise multiplier intervals require explicit experimental opt-in, and general bootstrap validity remains unestablished. Retained-design accessors expose folds, donors, weights and diagnostics. Flexible learners are optional; XGBoost and ranger remain experimental.
+<meta property="og:description" content="Bias-corrected generalized propensity score matching for binary or multi-valued treatments: cross-fitted nuisance models, matching within each evaluation fold on the log-ratio coordinates of the GPS, and fold-centered multiplier and bias-aware intervals. Retained-design accessors expose folds, donors, weights and diagnostics. Flexible learners are optional; XGBoost and ranger remain experimental.
 ">
 </head>
 <body>
@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">BC.GPSM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9002</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,8 +71,8 @@
 <div class="page-header"><h1 id="bias-corrected-generalized-propensity-score-matching">Bias Corrected Generalized Propensity Score Matching<a class="anchor" aria-label="anchor" href="#bias-corrected-generalized-propensity-score-matching"></a>
 </h1></div>
 <p><strong>BC-GPSM</strong> implements bias-corrected generalized propensity score matching for observational studies with binary or multi-valued treatments, with cross-fitted outcome adjustment. The main estimator returns a standard fitted object with methods for printing, summarizing, extracting, tabulating, and plotting pairwise treatment contrasts.</p>
-<p>The package is a research framework for pooled matching. Point estimates are returned by default; experimental nominal pointwise multiplier intervals require explicit opt-in. General bootstrap validity for the pooled estimator remains unestablished. Causal coverage requires both an appropriate sampling-distribution approximation and negligible remaining bias. Clustered and simultaneous inference are unsupported.</p>
-<p><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> is the preferred entry point from version 0.1.0.9002. The earlier <code><a href="reference/BC.GPSM.html">dr_gpsm()</a></code> name remains a fully compatible alias with the same arguments, defaults and calculations. Existing scripts and saved fitted objects remain supported. The frozen replication archives retain their original producing versions (0.1.0.9000 and 0.1.0.9001) and function name.</p>
+<p>From version 0.2.0 the default is the estimator of the companion methodological manuscript (Zhang, Liu and Liu, 2026): two random cross-fitting folds, nearest-neighbor matching within each evaluation fold on the unscaled log-ratio coordinates of the generalized propensity score, bias correction with out-of-fold outcome models, and fold-centered multiplier intervals. <code><a href="reference/bias-aware.html">bias_aware_interval()</a></code> widens those intervals for a stated bound on the bias that inexact matches can leave. The pooled matching of earlier versions remains available with <code>matching_scope = "pooled"</code>. Clustered and simultaneous inference are unsupported.</p>
+<p><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> is the preferred entry point from version 0.1.0.9002. The earlier <code><a href="reference/BC.GPSM.html">dr_gpsm()</a></code> name remains a fully compatible alias with the same arguments, defaults and calculations. Existing scripts and saved fitted objects remain supported. The frozen replication archives retain their original producing versions (0.1.0.9000 and 0.1.0.9001) and function name. Results of versions before 0.2.0 are reproduced with <code>matching_scope = "pooled"</code>, <code>folds = 5</code>, <code>fold_assignment = "stratified"</code> and <code>inference = "none"</code>.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -137,35 +137,28 @@
 <span>  covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">7</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="fl">8</span>,</span>
 <span>  gps_model <span class="op">=</span> <span class="st">"logit"</span>,</span>
-<span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span>,</span>
-<span>  folds <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  inference <span class="op">=</span> <span class="st">"none"</span></span>
+<span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co"># confint(fit) requires an explicit experimental-inference fit.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <p>The fitted-object output and all supported methods are demonstrated with evaluated results in the <a href="https://leo-liuqiang.github.io/BC-GPSM/articles/drgpsm-workflow.html">fitted-object workflow</a>.</p>
-<p>For a first real analysis, start with <code>gps_model = "logit"</code> and <code>outcome_model = "lm"</code>, then compare with optional flexible nuisance models such as <code>gbm</code>, <code>gam</code>, or <code>rf</code> if the sample size supports them. XGBoost and ranger remain experimental. The point-only example above does not request inference. The manuscript’s primary application settings use five folds and 4,000 exponential draws; 2,000–4,000 draws reduce Monte Carlo error in final interval endpoints, while the inferential qualification above still applies.</p>
+<p>For a first real analysis, start with <code>gps_model = "logit"</code> and <code>outcome_model = "lm"</code>, then compare with optional flexible nuisance models such as <code>gbm</code>, <code>gam</code>, or <code>rf</code> if the sample size supports them. XGBoost and ranger remain experimental. The example uses the default 999 multiplier draws; 2,000–4,000 draws reduce Monte Carlo error in final interval endpoints.</p>
 </div>
 <div class="section level2">
-<h2 id="experimental-inference-and-reproducible-randomness">Experimental Inference and Reproducible Randomness<a class="anchor" aria-label="anchor" href="#experimental-inference-and-reproducible-randomness"></a>
+<h2 id="inference-and-reproducible-randomness">Inference and Reproducible Randomness<a class="anchor" aria-label="anchor" href="#inference-and-reproducible-randomness"></a>
 </h2>
-<p>Point estimates are the default. <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> never computes intervals implicitly. To study the stored-contribution multiplier procedure, explicitly opt in:</p>
+<p>By default <code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> returns fold-centered multiplier intervals at <code>level</code> (0.95 unless changed). The methodological manuscript shows that they are asymptotically valid when the remaining matching bias is negligible relative to sampling error, which needs an accurate outcome model or close matches. For a sensitivity analysis, widen them by a stated bound on that bias:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">experimental_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/BC.GPSM.html">BC.GPSM</a></span><span class="op">(</span></span>
-<span>  <span class="va">dat</span>, treatment <span class="op">=</span> <span class="fl">1</span>, treatment_ref <span class="op">=</span> <span class="st">"A"</span>, covariate <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">7</span>, outcome <span class="op">=</span> <span class="fl">8</span>,</span>
-<span>  outcome_model <span class="op">=</span> <span class="st">"lm"</span>, folds <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  inference <span class="op">=</span> <span class="st">"experimental_multiplier"</span>, nboot <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  boot_weight <span class="op">=</span> <span class="st">"exp"</span>, bootstrap_seed <span class="op">=</span> <span class="fl">12345</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">experimental_fit</span><span class="op">)</span></span></code></pre></div>
-<p>This call warns that general bootstrap validity for pooled matching remains unestablished. The small draw count illustrates the interface. More draws reduce Monte Carlo error in conditional quantiles; they do not validate inference. Print, summary and plot methods label requested intervals as experimental.</p>
-<p><code>fold_seed</code>, <code>gps_seed</code>, <code>outcome_seed</code> and <code>bootstrap_seed</code> control separate stages, and fitting restores the caller’s RNG state even after an error. Use <code>fold_id</code> to supply consecutive integer labels for all original input rows; complete-case filtering subsets these labels. Every retained evaluation fold must be nonempty and every training split must contain all treatments. A held-out fold need not contain all treatments. Explicit <code>folds</code> must agree with the labels. <code>bootstrap_seed = NULL</code> deliberately continues the post-learner RNG stream for legacy reproduction and makes draws sensitive to learner RNG consumption.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/bias-aware.html">bias_aware_interval</a></span><span class="op">(</span><span class="va">fit</span>, residual_change <span class="op">=</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/bias-aware.html">bias_aware_grid</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>  <span class="co"># the manuscript's grid of bias bounds</span></span></code></pre></div>
+<p><code>inference = "none"</code> returns point estimates only, and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> never computes intervals implicitly. With <code>matching_scope = "pooled"</code>, intervals are the pre-0.2.0 experimental ones and carry a warning.</p>
+<p><code>fold_seed</code>, <code>gps_seed</code>, <code>outcome_seed</code> and <code>bootstrap_seed</code> control separate stages, and fitting restores the caller’s RNG state even after an error. Use <code>fold_id</code> to supply consecutive integer labels for all original input rows; complete-case filtering subsets these labels. Every retained evaluation fold must be nonempty and every training split must contain all treatments. With within-fold matching, every fold must also contain at least <code>match_ratio</code> observations of each treatment that has recipients in it. Explicit <code>folds</code> must agree with the labels. <code>bootstrap_seed = NULL</code> deliberately continues the post-learner RNG stream for legacy reproduction and makes draws sensitive to learner RNG consumption.</p>
 <p>Binary numeric outcomes use 0/1. Recognized factor event labels are <code>1</code>, <code>yes</code>, <code>true</code>, <code>case</code>, <code>event</code> or <code>one</code>, with corresponding negative labels <code>0</code>, <code>no</code>, <code>false</code>, <code>control</code>, <code>non-event</code>, <code>nonevent</code> or <code>zero</code>, ignoring case. Factor order does not change the event; the same numeric mapping is used before both nuisance fitting and matching. Other factor labels require explicit numeric 0/1 encoding.</p>
 </div>
 <div class="section level2">
@@ -186,7 +179,7 @@
 <span><span class="va">diagnostics</span><span class="op">$</span><span class="va">multiplier</span></span>
 <span><span class="va">diagnostics</span><span class="op">$</span><span class="va">coordinate_summary</span></span>
 <span><span class="va">diagnostics</span><span class="op">$</span><span class="va">geometry_summary</span></span></code></pre></div>
-<p>The fitted object stores the retained treatment, covariates, outcome, nuisance predictions, distances, reuse weights, and observation-level contributions. Saving the object also saves those analysis variables. Balance uses the actual donor weights, including each target-arm observation once for any donor count. Practical overlap and balance do not establish causal identification or interval validity. Equal-distance donors follow <code>RANN</code> and the input row order.</p>
+<p>The fitted object stores the retained treatment, covariates, outcome, nuisance predictions, distances, reuse weights, and observation-level contributions. Saving the object also saves those analysis variables. Balance uses the actual donor weights, including each target-arm observation once for any donor count. Practical overlap and balance do not establish causal identification or interval validity. Within-fold matching resolves equal distances by the lowest row index; pooled matching follows <code>RANN</code> and the input row order.</p>
 </div>
 <div class="section level2">
 <h2 id="gps-overlap-diagnostic">GPS Overlap Diagnostic<a class="anchor" aria-label="anchor" href="#gps-overlap-diagnostic"></a>
@@ -248,7 +241,11 @@
 <tbody>
 <tr>
 <td><code>treatment_ref</code></td>
-<td>Reference treatment for contrast labels and GPS log-ratios. If omitted, the default is the last treatment level. Set it explicitly when a particular control group should be the reference.</td>
+<td>Reference treatment for contrast labels. If omitted, the default is the last treatment level. Set it explicitly when a particular control group should be the reference. With pooled matching it is also the GPS log-ratio reference.</td>
+</tr>
+<tr>
+<td><code>alr_reference</code></td>
+<td>Log-ratio reference for within-fold matching (default: the last treatment level). It changes the matching distance, not the reported contrasts.</td>
 </tr>
 <tr>
 <td><code>gps_model</code></td>
@@ -260,16 +257,25 @@
 </tr>
 <tr>
 <td><code>folds</code></td>
-<td>Number of cross-fitting folds. Smaller values are faster; larger values may stabilize nuisance estimation in larger datasets.</td>
+<td>Number of cross-fitting folds (default 2). Each within-fold donor pool holds about n / <code>folds</code> observations, so more folds mean longer matches and more matching bias. Keep two unless there is a specific reason.</td>
+</tr>
+<tr>
+<td><code>matching_scope</code></td>
+<td>
+<code>"fold"</code> (default) matches within evaluation folds, as the methodological manuscript does; <code>"pooled"</code> reproduces the pre-0.2.0 estimator.</td>
 </tr>
 <tr>
 <td><code>nboot</code></td>
-<td>Number of bootstrap replications for confidence intervals. Small values are useful for examples only.</td>
+<td>Number of multiplier draws for the intervals (default 999). Small values are useful for examples only.</td>
+</tr>
+<tr>
+<td><code>level</code></td>
+<td>Confidence level of the intervals (default 0.95).</td>
 </tr>
 <tr>
 <td><code>boot_weight</code></td>
 <td>
-<code>"exp"</code> is the default; <code>"multinom"</code> remains experimental. Intervals require <code>inference = "experimental_multiplier"</code>.</td>
+<code>"exp"</code> (Exp(1) - 1, default) or <code>"normal"</code>; <code>"multinom"</code> is available only with pooled matching.</td>
 </tr>
 <tr>
 <td><code>match_on</code></td>
@@ -284,10 +290,10 @@
 </h2>
 <p><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code> returns a fitted object of class <code>bcgpsm</code>. Standard methods provide the most common views:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>       <span class="co"># point estimates; experimental limits only after opt-in</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>       <span class="co"># estimates with fold-centered multiplier intervals</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>     <span class="co"># sample, model, matching, and bootstrap settings</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>        <span class="co"># named pairwise estimates</span></span>
-<span><span class="co"># confint(fit) errors unless experimental intervals were requested.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>     <span class="co"># stored interval limits at the fitted level</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>        <span class="co"># observations retained after design complete-case filtering</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>        <span class="co"># treatment-contrast forest plot</span></span></code></pre></div>
@@ -317,7 +323,17 @@
 <tbody>
 <tr>
 <td><code><a href="reference/BC.GPSM.html">BC.GPSM()</a></code></td>
-<td>Main estimator for cross-fitted GPS matching with optional outcome adjustment.</td>
+<td>Main estimator: cross-fitted GPS matching within evaluation folds with optional outcome adjustment.</td>
+</tr>
+<tr>
+<td><code><a href="reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code></td>
+<td>Binary outcomes: marginal risks, risk differences, risk ratios, and marginal odds ratios.</td>
+</tr>
+<tr>
+<td>
+<code><a href="reference/bias-aware.html">bias_aware_interval()</a></code>, <code><a href="reference/bias-aware.html">bias_aware_grid()</a></code>, <code><a href="reference/bias-aware.html">bias_distance()</a></code>
+</td>
+<td>Bias-aware intervals for a stated bound on the matching bias.</td>
 </tr>
 <tr>
 <td>
@@ -337,7 +353,7 @@
 </tr>
 <tr>
 <td><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code></td>
-<td>Treatment-contrast plot; experimental limits appear only after opt-in.</td>
+<td>Treatment-contrast forest plot with the stored intervals.</td>
 </tr>
 <tr>
 <td><code><a href="reference/matching_design.html">matching_design()</a></code></td>
@@ -375,12 +391,12 @@
 </h2>
 <p>The workflow has four main steps:</p>
 <ol style="list-style-type: decimal">
-<li>Estimate treatment probabilities, also called generalized propensity scores.</li>
-<li>Convert the GPS to log-ratio matching features relative to a reference treatment.</li>
-<li>Match observations across treatment groups.</li>
-<li>Estimate pairwise treatment effects using outcome predictions and donor residuals, then perturb the stored contributions with multiplier weights.</li>
+<li>Split the sample at random into evaluation folds (two by default) and, for each fold, fit the generalized propensity score and the outcome models on the other folds.</li>
+<li>Convert the GPS to log-ratio coordinates relative to a reference treatment.</li>
+<li>Match every observation to the nearest observations of each other treatment in its own fold.</li>
+<li>Estimate pairwise treatment effects from outcome predictions and donor residuals, then perturb the fold-centered contributions with multiplier weights.</li>
 </ol>
-<p>The unpublished methodological manuscript permits full-sample matching under explicit stability conditions. Those conditions, including the stronger requirements for inference, have not been verified for the package’s pooled fold-specific predictions. The exact donor-reallocation identity alone does not establish sampling-distribution or bootstrap validity.</p>
+<p>The methodological manuscript proves that the point estimator is doubly robust, that the fold-centered multiplier bootstrap is valid when the remaining matching bias is negligible, and that the bias-aware interval covers under stated bias bounds. With three or more treatments the matching bias can be of the same order as the standard error, so an accurate outcome model matters, and the bias-aware interval is the recommended sensitivity analysis. These results do not cover <code>matching_scope = "pooled"</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="troubleshooting">Troubleshooting<a class="anchor" aria-label="anchor" href="#troubleshooting"></a>
@@ -412,6 +428,10 @@
 <td align="left">Reduce <code>match_ratio</code> or increase the size of the affected treatment arm.</td>
 </tr>
 <tr>
+<td align="left">A fold has too few observations in an arm</td>
+<td align="left">Within-fold matching needs at least <code>match_ratio</code> donors of every arm in every fold. Use <code>fold_assignment = "stratified"</code>, fewer folds, or more data.</td>
+</tr>
+<tr>
 <td align="left">An unrecognized factor outcome</td>
 <td align="left">Encode the intended event explicitly as numeric 0/1. Recognized binary labels use the same mapping for every outcome model.</td>
 </tr>
@@ -434,8 +454,8 @@
 <h2 id="reading-design-diagnostics">Reading Design Diagnostics<a class="anchor" aria-label="anchor" href="#reading-design-diagnostics"></a>
 </h2>
 <p>Pairwise balance compares donor-weighted arms with a fixed, pair-specific pre-match pooled within-arm SD. <code>target_balance</code> separately compares every arm with the unweighted pooled-target mean, using the unweighted pooled-target sample SD for all arms and both before/after stages. Weights summing to the target sample size do not establish representativeness. Zero denominators give zero SMD for zero differences and infinite SMD otherwise.</p>
-<p><code>multiplier$conditional_sd</code> is exactly <code>sqrt(sum((g - mean(g))^2)) / n</code> for each stored contrast contribution vector, for both exponential and multinomial centered weights. This is conditional variation of frozen contributions, not a validated sampling standard error. It is available even when no intervals are requested.</p>
-<p>Zero-variance GPS coordinates contribute zero distance; nonzero scaling and RANN’s existing tie selection are unchanged. Nearconstant coordinates are flagged when their positive SD is at most <code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>. Additional operational flags identify duplicate donor-coordinate fractions of at least 25%, a largest donor weight share of at least 50% with at least 10 donors, or ESS/donor count at most 10%. These thresholds are prompts for inspection, not statistical acceptance rules. Duplicate-coordinate and zero-distance summaries do not count every possible equal-distance tie. Exact ties can change selected donors and point estimates under input-row permutations; inspect this sensitivity with scores, predictions and folds held fixed. Absence of warnings does not establish stability or overlap.</p>
+<p><code>multiplier$conditional_sd</code> is exactly <code>sqrt(sum((g - mean(g))^2)) / n</code> for each stored contrast contribution vector. For within-fold fits <code>mean(g)</code> is the mean of each observation’s own fold, which gives the multiplier standard error of the estimator; for pooled fits it is the overall mean, which describes frozen contributions rather than a validated sampling standard error. It is available even when no intervals are requested.</p>
+<p>With pooled matching, zero-variance GPS coordinates contribute zero distance after scaling, and ties follow RANN; within-fold matching uses unscaled coordinates and the lowest row index. Nearconstant coordinates are flagged when their positive SD is at most <code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>. Additional operational flags identify duplicate donor-coordinate fractions of at least 25%, a largest donor weight share of at least 50% with at least 10 donors, or ESS/donor count at most 10%. These thresholds are prompts for inspection, not statistical acceptance rules. Duplicate-coordinate and zero-distance summaries do not count every possible equal-distance tie. Exact ties can change selected donors and point estimates under input-row permutations; inspect this sensitivity with scores, predictions and folds held fixed. Absence of warnings does not establish stability or overlap.</p>
 <p><code>hist = TRUE</code> and <code><a href="reference/balance_check_plot.html">balance_check_plot()</a></code> are legacy, separately reconstructed diagnostics. They do not retrieve the fitted donor graph. Use <code>matching_design(fit)</code> and <code>matching_diagnostics(fit)</code> for that graph.</p>
 </div>
 </div>

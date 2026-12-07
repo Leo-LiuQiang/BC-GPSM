@@ -1,6 +1,6 @@
 Package: BC.GPSM
 Title: Bias Corrected Generalized Propensity Score Matching
-Version: 0.1.0.9002
+Version: 0.2.0
 Authors@R: c(
   person(given  = "Qiang",
          family = "Liu",
@@ -19,17 +19,20 @@ Author: Qiang Liu [aut, cre],
     Mingrui Zhang [aut],
     Yuan Liu [aut]
 Maintainer: Qiang Liu <leo.liu3@emory.edu>
-Description: Research framework for pooled matching with cross-fitted nuisance predictions and
-    experimental multiplier inference available only by explicit opt-in.
-    Implements bias-corrected generalized propensity score matching
-    for estimating average treatment effects in observational studies with two
-    or more treatment groups. The package estimates generalized propensity
-    scores, matches across all treatment levels, optionally applies
-    treatment-specific outcome adjustment, and provides overlap and covariate
-    balance diagnostics. Multinomial logistic propensity scores and linear
-    outcome models provide the baseline workflow. Flexible learners and tuning
-    are optional; support for the suggested packages 'xgboost' and 'ranger' is
-    experimental and remains under active testing.
+Description: Implements bias-corrected generalized propensity score
+    matching for estimating average treatment effects in observational
+    studies with two or more treatment groups. Nuisance models are
+    cross-fitted, every observation is matched within its own evaluation
+    fold on the estimated log-ratio coordinates of the generalized
+    propensity score, and treatment-specific outcome models correct the
+    matching bias. Fold-centered multiplier bootstrap intervals,
+    bias-aware sensitivity intervals, binary-outcome effect measures, and
+    overlap and covariate balance diagnostics are provided. The pooled
+    matching of earlier versions remains available. Multinomial logistic
+    propensity scores and linear outcome models provide the baseline
+    workflow. Flexible learners and tuning are optional; support for the
+    suggested packages 'xgboost' and 'ranger' is experimental and remains
+    under active testing.
 URL: https://leo-liuqiang.github.io/BC-GPSM/, https://github.com/Leo-LiuQiang/BC-GPSM
 BugReports: https://github.com/Leo-LiuQiang/BC-GPSM/issues
 License: MIT + file LICENSE

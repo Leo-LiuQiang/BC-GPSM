@@ -1,10 +1,30 @@
-.bcgpsm_inference_scope <- function(mode = "experimental_multiplier") {
-  if (identical(mode, "none")) return("Point estimates only; experimental multiplier inference was not requested.")
+.bcgpsm_inference_scope <- function(mode = "experimental_multiplier", scope = "pooled") {
+  if (identical(mode, "none")) return("Point estimates only; intervals were not requested.")
+  if (identical(scope, "fold")) {
+    return("Fold-centered multiplier intervals for the within-fold estimator; valid when the remaining matching bias is negligible. bias_aware_interval() widens them for a stated bias bound.")
+  }
   "Experimental nominal pointwise intervals: general bootstrap validity for pooled matching remains unestablished."
 }
 
+# Objects fitted before 0.2.0 have no recorded matching scope: they are pooled.
+.bcgpsm_scope <- function(x) {
+  scope <- .bcgpsm_metadata(x)$settings$matching_scope
+  if (is.null(scope)) "pooled" else scope
+}
+
 .bcgpsm_object_scope <- function(x) {
-  if (is.null(x$ci_lower)) .bcgpsm_inference_scope("none") else .bcgpsm_inference_scope()
+  if (is.null(x$ci_lower)) .bcgpsm_inference_scope("none") else
+    .bcgpsm_inference_scope("multiplier", .bcgpsm_scope(x))
+}
+
+.bcgpsm_object_level <- function(x) {
+  level <- .bcgpsm_metadata(x)$confidence_level
+  if (is.null(level)) 0.95 else level
+}
+
+.bcgpsm_level_labels <- function(level) {
+  alpha <- 1 - level
+  paste(format(100 * c(alpha / 2, 1 - alpha / 2), trim = TRUE, scientific = FALSE, digits = 3), "%")
 }
 
 .new_bcgpsm <- function(estimate, ci_lower, ci_upper, metadata, design = NULL) {
@@ -83,8 +103,9 @@
 #' @param ... Additional arguments. They are currently ignored by these
 #'   methods.
 #' @param parm Optional contrast names or integer positions to retain.
-#' @param level Confidence level. Fitted objects currently store the 95 percent
-#'   intervals computed during fitting, so only `level = 0.95` is supported.
+#' @param level Confidence level. Fitted objects store the intervals computed
+#'   during fitting, so `level` must equal the fitted `level` (0.95 by
+#'   default); refit with another `level` to change it.
 #' @param row.names,optional Arguments passed by the `as.data.frame()` generic.
 #' @param xlab Label for the treatment-effect axis.
 #' @param main Plot title.
@@ -92,7 +113,7 @@
 #'
 #' @return
 #' `coef()` returns the named pairwise treatment-effect estimates.
-#' `confint()` returns stored experimental limits, and errors for point-only
+#' `confint()` returns the stored interval limits, and errors for point-only
 #' objects; it never computes intervals implicitly. Point-only data frames
 #' contain only contrast and estimate columns, and plots contain only points.
 #' `nobs()` returns the number of observations retained for analysis.
@@ -100,10 +121,10 @@
 #' `summary()` returns an object of class `summary.bcgpsm`.
 #' `plot()` returns a `ggplot2` object.
 #' The print methods return their input invisibly.
-#' Legacy saved objects with intervals remain readable and are labeled
-#' experimental. Methods do not repeat the fit-time opt-in warning.
-#' Intervals are nominal and pointwise; see [BC.GPSM()] for the unresolved
-#' pooled-estimator inference conditions. [matching_design()] and
+#' Intervals of the within-fold estimator are fold-centered multiplier
+#' intervals; those of pooled matching, and of objects saved before 0.2.0,
+#' are labeled experimental. See [BC.GPSM()] for their scope and
+#' [bias_aware_interval()] for bias-aware widening. [matching_design()] and
 #' [matching_diagnostics()] expose the fitted design and its diagnostics.
 #'
 #' @examples
@@ -119,12 +140,12 @@
 #'
 #' fit <- BC.GPSM(
 #'   data = dat, treatment = 1, treatment_ref = "A",
-#'   covariate = 2:3, outcome = 4, outcome_model = 'lm'
+#'   covariate = 2:3, outcome = 4, outcome_model = 'lm', nboot = 199
 #' )
 #' fit
 #' summary(fit)
 #' coef(fit)
-#' # confint(fit) errors because no experimental intervals were requested.
+#' confint(fit)
 #' plot(fit)
 #'
 #' @importFrom stats coef confint nobs
@@ -150,11 +171,22 @@ print.bcgpsm <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
     cat("Treatments:  ", paste(metadata$treatment_levels, collapse = ", "), "\n",
         sep = "")
   }
+  scope <- .bcgpsm_scope(x)
   if (!is.null(metadata$treatment_ref)) {
-    cat("GPS reference: ", metadata$treatment_ref, "\n", sep = "")
+    cat("Contrast reference: ", metadata$treatment_ref, "\n", sep = "")
+  }
+  alr <- metadata$settings$alr_reference
+  if (!is.null(alr)) cat("Log-ratio reference: ", alr, "\n", sep = "")
+  if (!is.null(metadata$settings$folds)) {
+    cat("Matching: ", if (scope == "fold") "within each of " else "pooled over ",
+        metadata$settings$folds, " cross-fitting folds\n", sep = "")
   }
 
-  cat("\nPairwise treatment contrasts", if (is.null(x$ci_lower)) " (point estimates only)" else " (experimental pointwise 95% intervals)", ":\n", sep = "")
+  level_text <- paste0(format(100 * .bcgpsm_object_level(x), trim = TRUE), "%")
+  header <- if (is.null(x$ci_lower)) " (point estimates only)" else if (scope == "fold")
+    paste0(" (fold-centered multiplier ", level_text, " intervals)") else
+      paste0(" (experimental pointwise ", level_text, " intervals)")
+  cat("\nPairwise treatment contrasts", header, ":\n", sep = "")
   print(results, digits = digits, row.names = FALSE)
   cat("\n", .bcgpsm_object_scope(x), "\n", sep = "")
   invisible(x)
@@ -209,19 +241,26 @@ print.summary.bcgpsm <- function(x, digits = max(3L, getOption("digits") - 3L), 
     cat("  Treatment arms: ", paste(arm_text, collapse = ", "), "\n", sep = "")
   }
   if (!is.null(x$treatment_ref)) {
-    cat("  GPS reference: ", x$treatment_ref, "\n", sep = "")
+    cat("  Contrast reference: ", x$treatment_ref, "\n", sep = "")
   }
 
   if (is.list(x$settings)) {
+    scope <- if (is.null(x$settings$matching_scope)) "pooled" else x$settings$matching_scope
     cat("\nEstimator settings:\n")
     cat("  GPS / outcome models: ", x$settings$gps_model, " / ",
         x$settings$outcome_model, "\n", sep = "")
-    cat("  Cross-fitting folds: ", x$settings$folds, "\n", sep = "")
-    cat("  Matching: ", x$settings$match_on, ", ratio = ",
-        x$settings$match_ratio, "\n", sep = "")
+    cat("  Cross-fitting folds: ", x$settings$folds,
+        if (!is.null(x$settings$fold_assignment)) paste0(" (", x$settings$fold_assignment, ")") else "",
+        "\n", sep = "")
+    cat("  Matching: ", x$settings$match_on, ", ratio = ", x$settings$match_ratio,
+        if (scope == "fold") ", within evaluation folds" else ", pooled over folds", "\n", sep = "")
+    if (!is.null(x$settings$alr_reference)) {
+      cat("  Log-ratio reference: ", x$settings$alr_reference, "\n", sep = "")
+    }
     if (!is.null(x$confidence_level)) {
-      cat("  Experimental multiplier bootstrap: ", x$settings$nboot, " ",
-          x$settings$boot_weight, " draws\n", sep = "")
+      cat("  ", if (scope == "fold") "Fold-centered" else "Experimental", " multiplier bootstrap: ",
+          x$settings$nboot, " ", x$settings$boot_weight, " draws, level ",
+          x$confidence_level, "\n", sep = "")
     } else cat("  Inference: none (point estimates only)\n")
   }
 
@@ -243,21 +282,22 @@ coef.bcgpsm <- function(object, ...) {
 confint.bcgpsm <- function(object, parm, level = 0.95, ...) {
   .validate_bcgpsm(object)
   if (is.null(object$ci_lower)) {
-    stop("No intervals were requested. Refit with `inference = 'experimental_multiplier'` to opt into experimental intervals; confint() does not compute them implicitly.", call. = FALSE)
+    stop("No intervals were requested. Refit with `inference = 'multiplier'`; confint() does not compute them implicitly.", call. = FALSE)
   }
+  fitted_level <- .bcgpsm_object_level(object)
+  if (missing(level)) level <- fitted_level
   if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
-      !is.finite(level) || abs(level - 0.95) > sqrt(.Machine$double.eps)) {
+      !is.finite(level) || abs(level - fitted_level) > sqrt(.Machine$double.eps)) {
     stop(
-      "`bcgpsm` objects currently store only the 95% interval computed during fitting; use `level = 0.95`.",
+      sprintf("This fit stores the %s%% intervals computed during fitting; use `level = %s`, or refit with another `level`.",
+              format(100 * fitted_level), format(fitted_level)),
       call. = FALSE
     )
   }
 
   index <- .bcgpsm_contrast_index(object, if (missing(parm)) NULL else parm)
-  out <- cbind(
-    `2.5 %` = unname(object$ci_lower[index]),
-    `97.5 %` = unname(object$ci_upper[index])
-  )
+  out <- cbind(unname(object$ci_lower[index]), unname(object$ci_upper[index]))
+  colnames(out) <- .bcgpsm_level_labels(fitted_level)
   rownames(out) <- names(object$estimate)[index]
   out
 }
