@@ -15,10 +15,6 @@ Authors@R: c(
          email  = "yuan.liu@emory.edu",
          role   = "aut")
   )
-Author: Qiang Liu [aut, cre],
-    Mingrui Zhang [aut],
-    Yuan Liu [aut]
-Maintainer: Qiang Liu <leo.liu3@emory.edu>
 Description: Implements bias-corrected generalized propensity score
     matching for estimating average treatment effects in observational
     studies with two or more treatment groups. Nuisance models are

@@ -51,7 +51,7 @@
 #' estimator of versions before 0.2.0: one match over the pooled out-of-fold
 #' predictions, probabilities floored at `1e-6`, log-ratios relative to
 #' `treatment_ref` capped at +/-10 and standardized, `RANN::nn2()` tie order,
-#' and globally centered multipliers labelled experimental. The methodological
+#' and globally centered multipliers labeled experimental. The methodological
 #' manuscript's results do not cover it. Results of earlier versions are
 #' reproduced with `matching_scope = "pooled"`, `folds = 5`,
 #' `fold_assignment = "stratified"` and `inference = "none"` (or
@@ -65,7 +65,7 @@
 #' use the event label 1, yes, true, case, event, or one, paired with 0, no,
 #' false, control, non-event, nonevent, or zero (case insensitive). This mapping
 #' is applied before nuisance fitting and matching, regardless of factor order.
-#' Encode other factor outcomes explicitly as numeric 0/1. Nonfinite outcomes
+#' Encode other factor outcomes explicitly as numeric 0/1. Non-finite outcomes
 #' are rejected. Each arm needs at least `match_ratio` potential donors.
 #'
 #' Random folds (the default) assign observations by a seeded permutation that
@@ -501,7 +501,7 @@ BC.GPSM <- function(data,
     suffix <- if (missing_outcomes == 1L) "value" else "values"
     stop(
       sprintf(
-        "The `outcome` column '%s' contains %d missing %s. `dr_gpsm()` does not currently model missing outcomes; remove or impute them before fitting.",
+        "The `outcome` column '%s' contains %d missing %s. `BC.GPSM()` does not currently model missing outcomes; remove or impute them before fitting.",
         outcome_var_input, missing_outcomes, suffix
       ),
       call. = FALSE

@@ -15,9 +15,9 @@ Rscript -e 'devtools::test(filter = "dr-gpsm-errors", stop_on_failure = TRUE)'
 Rscript -e 'devtools::test(stop_on_failure = TRUE)'
 ```
 
-Optional learner tests use `testthat::skip_if_not_installed()`. A full
-`dr_gpsm()` integration run is performed for each learner available in the
-active R library; unavailable learners are reported as skipped.
+Optional learner tests use `testthat::skip_if_not_installed()`. A full fit
+(through the `dr_gpsm()` alias of `BC.GPSM()`) is run for each learner available
+in the active R library; unavailable learners are reported as skipped.
 
 ## Coverage
 
@@ -36,7 +36,7 @@ directory:
 
 ```sh
 R CMD build .
-R CMD check --as-cran BC.GPSM_0.0.1.tar.gz
+R CMD check --as-cran BC.GPSM_*.tar.gz
 ```
 
 The GitHub Actions workflow runs the source-package check with release R on

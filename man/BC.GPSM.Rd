@@ -251,7 +251,7 @@ are unsupported.
 estimator of versions before 0.2.0: one match over the pooled out-of-fold
 predictions, probabilities floored at \code{1e-6}, log-ratios relative to
 \code{treatment_ref} capped at +/-10 and standardized, \code{RANN::nn2()} tie order,
-and globally centered multipliers labelled experimental. The methodological
+and globally centered multipliers labeled experimental. The methodological
 manuscript's results do not cover it. Results of earlier versions are
 reproduced with \code{matching_scope = "pooled"}, \code{folds = 5},
 \code{fold_assignment = "stratified"} and \code{inference = "none"} (or
@@ -265,7 +265,7 @@ are removed. Numeric binary outcomes use 0/1. Recognized binary factor labels
 use the event label 1, yes, true, case, event, or one, paired with 0, no,
 false, control, non-event, nonevent, or zero (case insensitive). This mapping
 is applied before nuisance fitting and matching, regardless of factor order.
-Encode other factor outcomes explicitly as numeric 0/1. Nonfinite outcomes
+Encode other factor outcomes explicitly as numeric 0/1. Non-finite outcomes
 are rejected. Each arm needs at least \code{match_ratio} potential donors.
 
 Random folds (the default) assign observations by a seeded permutation that
