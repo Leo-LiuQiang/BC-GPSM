@@ -248,6 +248,9 @@ test_that("methods print, summarize, plot and keep bcgpsm accessors working", {
   fit <- BC.GPSM.binary(dat, 1, "A", 2:4, 5, outcome_model = "logit", inference = "wald")
   expect_output(print(fit), "BC.GPSM binary-outcome fitted object")
   expect_output(print(fit), "Marginal risks")
+  # Contrasts are against A; the GPS log-ratio coordinates use the last level, C.
+  expect_output(print(fit), "References: +contrast A, log-ratio C")
+  expect_false(any(grepl("GPS reference", capture.output(print(fit)))))
   s <- summary(fit)
   expect_s3_class(s, "summary.bcgpsm_binary")
   expect_output(print(s), "Targeted fluctuation")

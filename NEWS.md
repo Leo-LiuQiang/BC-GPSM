@@ -51,6 +51,9 @@
 * The documentation now describes the methodological manuscript of 26 November
   2026, which analyses the within-fold estimator. The earlier statement that it
   permits full-sample matching under stability conditions has been removed.
+* `print()` of a `BC.GPSM.binary()` fit now shows the contrast reference and
+  the log-ratio reference; it previously called the contrast reference the GPS
+  reference.
 
 ## Changes since 0.1.0.9002 that were not yet released
 
