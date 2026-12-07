@@ -354,7 +354,7 @@ methodological manuscript establishes the multiplier bootstrap for
 real-valued outcomes, which covers the RD; the RR and OR intervals add the
 usual delta-method step. With pooled matching (<code>matching_scope = "pooled"</code>)
 the contributions are centered over the whole sample, and both interval
-types are labelled experimental, as before 0.2.0.</p>
+types are labeled experimental, as before 0.2.0.</p>
 <p><strong>Models.</strong> <code>outcome_model</code> is required. <code>"logit"</code> fits a logistic
 regression separately in each training arm, by default with all covariates
 as main effects; <code>outcome_formula</code> supplies another right-hand side, such
@@ -409,7 +409,8 @@ values observed. The returned object also inherits from <code>bcgpsm</code>, so
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BC.GPSM binary-outcome fitted object</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 120</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Treatments:   A, B, C (GPS reference: A)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Treatments:   A, B, C</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> References:   contrast A, log-ratio C</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Events/arm:   A 14/40, B 13/40, C 25/40</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Models:       GPS logit, outcome logit; 2 folds; match ratio 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Primary:      bias_corrected</span>

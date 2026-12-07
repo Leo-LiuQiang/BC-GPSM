@@ -88,7 +88,7 @@
 <span></span>
 <span><span class="co"># Experimental backends; install only when testing these model choices.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"xgboost"</span>, <span class="st">"ranger"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Flexible learners and tuning integrations are optional. The XGBoost and ranger GPS and outcome backends are still in testing development and should currently be treated as experimental sensitivity analyses, not default specifications.</p>
+<p>Flexible learners and tuning integrations are optional. The XGBoost and ranger GPS and outcome backends are still being tested and should currently be treated as experimental sensitivity analyses, not default specifications.</p>
 </div>
 <div class="section level2">
 <h2 id="quick-start">Quick Start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
@@ -164,7 +164,7 @@
 <div class="section level2">
 <h2 id="inspect-the-fitted-design">Inspect the Fitted Design<a class="anchor" aria-label="anchor" href="#inspect-the-fitted-design"></a>
 </h2>
-<p>The design accessors in the revised development source retain the actual out-of-fold predictions and donor graph. They compute diagnostics without refitting or making a new set of matches:</p>
+<p>The design accessors return the out-of-fold predictions and donor graph that the fit used. They compute diagnostics without refitting or making a new set of matches:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/matching_design.html">matching_design</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">row_index</span><span class="op">)</span>       <span class="co"># original input rows retained after filtering</span></span>
@@ -357,7 +357,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/matching_design.html">matching_design()</a></code></td>
-<td>Actual analysis rows, folds, OOF predictions, donor graph, distances, weights, and contributions.</td>
+<td>Actual analysis rows, folds, out-of-fold predictions, donor graph, distances, weights, and contributions.</td>
 </tr>
 <tr>
 <td><code><a href="reference/matching_diagnostics.html">matching_diagnostics()</a></code></td>
@@ -455,7 +455,7 @@
 </h2>
 <p>Pairwise balance compares donor-weighted arms with a fixed, pair-specific pre-match pooled within-arm SD. <code>target_balance</code> separately compares every arm with the unweighted pooled-target mean, using the unweighted pooled-target sample SD for all arms and both before/after stages. Weights summing to the target sample size do not establish representativeness. Zero denominators give zero SMD for zero differences and infinite SMD otherwise.</p>
 <p><code>multiplier$conditional_sd</code> is exactly <code>sqrt(sum((g - mean(g))^2)) / n</code> for each stored contrast contribution vector. For within-fold fits <code>mean(g)</code> is the mean of each observation’s own fold, which gives the multiplier standard error of the estimator; for pooled fits it is the overall mean, which describes frozen contributions rather than a validated sampling standard error. It is available even when no intervals are requested.</p>
-<p>With pooled matching, zero-variance GPS coordinates contribute zero distance after scaling, and ties follow RANN; within-fold matching uses unscaled coordinates and the lowest row index. Nearconstant coordinates are flagged when their positive SD is at most <code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>. Additional operational flags identify duplicate donor-coordinate fractions of at least 25%, a largest donor weight share of at least 50% with at least 10 donors, or ESS/donor count at most 10%. These thresholds are prompts for inspection, not statistical acceptance rules. Duplicate-coordinate and zero-distance summaries do not count every possible equal-distance tie. Exact ties can change selected donors and point estimates under input-row permutations; inspect this sensitivity with scores, predictions and folds held fixed. Absence of warnings does not establish stability or overlap.</p>
+<p>With pooled matching, zero-variance GPS coordinates contribute zero distance after scaling, and ties follow RANN; within-fold matching uses unscaled coordinates and the lowest row index. Near-constant coordinates are flagged when their positive SD is at most <code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>. Additional operational flags identify duplicate donor-coordinate fractions of at least 25%, a largest donor weight share of at least 50% with at least 10 donors, or ESS/donor count at most 10%. These thresholds are prompts for inspection, not statistical acceptance rules. Duplicate-coordinate and zero-distance summaries do not count every possible equal-distance tie. Exact ties can change selected donors and point estimates under input-row permutations; inspect this sensitivity with scores, predictions and folds held fixed. Absence of warnings does not establish stability or overlap.</p>
 <p><code>hist = TRUE</code> and <code><a href="reference/balance_check_plot.html">balance_check_plot()</a></code> are legacy, separately reconstructed diagnostics. They do not retrieve the fitted donor graph. Use <code>matching_design(fit)</code> and <code>matching_diagnostics(fit)</code> for that graph.</p>
 </div>
 </div>

@@ -320,7 +320,7 @@ manuscript establishes the multiplier bootstrap for real-valued
 outcomes, which covers the RD; the RR and OR intervals add the usual
 delta-method step. With pooled matching (`matching_scope = "pooled"`)
 the contributions are centered over the whole sample, and both interval
-types are labelled experimental, as before 0.2.0.
+types are labeled experimental, as before 0.2.0.
 
 **Models.** `outcome_model` is required. `"logit"` fits a logistic
 regression separately in each training arm, by default with all
@@ -388,7 +388,8 @@ fit <- BC.GPSM.binary(
 fit
 #> BC.GPSM binary-outcome fitted object
 #> Observations: 120
-#> Treatments:   A, B, C (GPS reference: A)
+#> Treatments:   A, B, C
+#> References:   contrast A, log-ratio C
 #> Events/arm:   A 14/40, B 13/40, C 25/40
 #> Models:       GPS logit, outcome logit; 2 folds; match ratio 1
 #> Primary:      bias_corrected

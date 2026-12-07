@@ -53,9 +53,9 @@ install.packages(c("xgboost", "ranger"))
 ```
 
 Flexible learners and tuning integrations are optional. The XGBoost and
-ranger GPS and outcome backends are still in testing development and
-should currently be treated as experimental sensitivity analyses, not
-default specifications.
+ranger GPS and outcome backends are still being tested and should
+currently be treated as experimental sensitivity analyses, not default
+specifications.
 
 ## Quick Start
 
@@ -170,9 +170,9 @@ labels require explicit numeric 0/1 encoding.
 
 ## Inspect the Fitted Design
 
-The design accessors in the revised development source retain the actual
-out-of-fold predictions and donor graph. They compute diagnostics
-without refitting or making a new set of matches:
+The design accessors return the out-of-fold predictions and donor graph
+that the fit used. They compute diagnostics without refitting or making
+a new set of matches:
 
 ``` r
 
@@ -319,7 +319,7 @@ under treatment `A`.
 | [`coef()`](https://rdrr.io/r/stats/coef.html), [`confint()`](https://rdrr.io/r/stats/confint.html), [`nobs()`](https://rdrr.io/r/stats/nobs.html) | Standard numerical extractors for estimates, intervals, and sample size. |
 | [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) | One-row-per-contrast table for downstream reporting. |
 | [`plot()`](https://rdrr.io/r/graphics/plot.default.html) | Treatment-contrast forest plot with the stored intervals. |
-| [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md) | Actual analysis rows, folds, OOF predictions, donor graph, distances, weights, and contributions. |
+| [`matching_design()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_design.md) | Actual analysis rows, folds, out-of-fold predictions, donor graph, distances, weights, and contributions. |
 | [`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md) | Overlap, balance, distance, and reuse summaries from the retained fit. |
 | [`gps_pre_process()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_pre_process.md) | Builds treatment factors, GPS columns, and log-GPS columns. |
 | [`gps_matching()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_matching.md) | Lower-level matching engine used by [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md). |
@@ -399,7 +399,7 @@ intervals are requested.
 
 With pooled matching, zero-variance GPS coordinates contribute zero
 distance after scaling, and ties follow RANN; within-fold matching uses
-unscaled coordinates and the lowest row index. Nearconstant coordinates
+unscaled coordinates and the lowest row index. Near-constant coordinates
 are flagged when their positive SD is at most
 `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`. Additional
 operational flags identify duplicate donor-coordinate fractions of at

@@ -46,7 +46,7 @@
   over the pooled out-of-fold predictions, a `1e-6` probability floor,
   log-ratios relative to `treatment_ref` capped at +/-10 and
   standardized, RANN tie order, and globally centered multipliers
-  labelled experimental.
+  labeled experimental.
 - Results of 0.1.0.9003 and earlier are reproduced exactly with
   `matching_scope = "pooled"`, `folds = 5`,
   `fold_assignment = "stratified"` and `inference = "none"`, or
@@ -69,15 +69,19 @@
   November 2026, which analyses the within-fold estimator. The earlier
   statement that it permits full-sample matching under stability
   conditions has been removed.
+- [`print()`](https://rdrr.io/r/base/print.html) of a
+  [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
+  fit now shows the contrast reference and the log-ratio reference; it
+  previously called the contrast reference the GPS reference.
 
-### Changes since 0.1.0.9002 that were not yet released
+### Binary outcomes and an xgboost fix
 
 - Fix `gps_model = "xgboost"` with xgboost 3.x. Its
   [`predict()`](https://rdrr.io/r/stats/predict.html) already returns
   the multiclass probabilities as an n x K matrix, which the GPS backend
   reshaped a second time, scrambling the rows: the fitted GPS was
   unrelated to the covariates (rank correlation with the true GPS about
-  0 in simulations), and row renormalisation hid it. Both
+  0 in simulations), and row renormalization hid it. Both
   [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
   and
   [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
@@ -144,7 +148,7 @@ experimental multiplier inference available only by explicit opt-in.
   post-learner continuation for reproducing legacy records. Apply one
   binary event mapping before both nuisance fitting and matching.
 - Add pooled-target balance and exact conditional multiplier SD, with
-  explicit denominator and interpretation. Warn about zero/nearconstant
+  explicit denominator and interpretation. Warn about zero/near-constant
   coordinates, duplicate coordinates and severe concentration; existing
   RANN ties and all nonzero coordinate scaling remain unchanged. Label
   legacy diagnostics.
