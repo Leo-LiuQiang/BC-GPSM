@@ -37,6 +37,10 @@
   [`bias_distance()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
   widen the multiplier intervals for a stated bound on the matching
   bias, following the manuscript’s bias-aware interval.
+- The bias-aware radius divides `residual_change` by `h0^gamma`, as the
+  manuscript’s smoothness bound requires. Earlier snapshots of 0.2.0 on
+  GitHub divided by `h0`, which gives the same radius only when
+  `gamma = 1` or `h0 = 1` (the defaults).
 - Within-fold matching needs at least `match_ratio` observations of
   every arm in every fold; an informative error says so.
 
@@ -73,6 +77,34 @@
   [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
   fit now shows the contrast reference and the log-ratio reference; it
   previously called the contrast reference the GPS reference.
+
+### Parallel computing
+
+- `BC.GPSM(outcome_model = "gbm")` now passes `n.cores = 1` to gbm by
+  default, as the GBM score model and
+  [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
+  already did. With gbm’s own default (`n.cores = NULL`), every arm and
+  fold started a cluster of all detected cores, which made fits much
+  slower; on a shared node
+  [`parallel::detectCores()`](https://rdrr.io/r/parallel/detectCores.html)
+  counts the whole node, not the job’s allocation. GBM-outcome estimates
+  change slightly, because serial cross-validation uses the
+  random-number stream differently; they remain reproducible. Like the
+  other GBM fits, gbm now prints a `CV: k` line for each
+  cross-validation fold. Set
+  `outcome_params = list(gbm = list(n.cores = ...))` to run the
+  cross-validation in parallel.
+- [`BC.GPSM()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.md)
+  and
+  [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
+  no longer call
+  [`foreach::registerDoSEQ()`](https://rdrr.io/pkg/foreach/man/registerDoSEQ.html),
+  which replaced any parallel backend the caller had registered and
+  never restored it. Tuning with the package’s default `trainControl()`
+  settings stays serial (`allowParallel = FALSE`), so estimates do not
+  change. A `trainControl()` you supply is used as given: with caret’s
+  default `allowParallel = TRUE`, caret runs its resampling on the
+  backend you registered.
 
 ### Binary outcomes and an xgboost fix
 

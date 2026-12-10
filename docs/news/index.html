@@ -58,6 +58,7 @@
 <li>Given the same folds and nuisance predictions, the default reproduces the manuscript’s reference implementation exactly, including its multiplier intervals for the same seed.</li>
 <li>Intervals are now computed by default (<code>inference = "multiplier"</code>). They are basic multiplier intervals from contributions centered within folds, with Exp(1) - 1 multipliers (or N(0, 1), <code>boot_weight = "normal"</code>), 999 draws by default (<code>nboot = 999</code>), and a new <code>level</code> argument. <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> also offers fold-centered delta-method intervals (<code>inference = "wald"</code>). <code>inference = "none"</code> returns point estimates only.</li>
 <li>New <code><a href="../reference/bias-aware.html">bias_aware_interval()</a></code>, <code><a href="../reference/bias-aware.html">bias_aware_grid()</a></code> and <code><a href="../reference/bias-aware.html">bias_distance()</a></code> widen the multiplier intervals for a stated bound on the matching bias, following the manuscript’s bias-aware interval.</li>
+<li>The bias-aware radius divides <code>residual_change</code> by <code>h0^gamma</code>, as the manuscript’s smoothness bound requires. Earlier snapshots of 0.2.0 on GitHub divided by <code>h0</code>, which gives the same radius only when <code>gamma = 1</code> or <code>h0 = 1</code> (the defaults).</li>
 <li>Within-fold matching needs at least <code>match_ratio</code> observations of every arm in every fold; an informative error says so.</li>
 </ul></div>
 <div class="section level3">
@@ -75,6 +76,13 @@
 <li>The documentation now describes the methodological manuscript of 26 November 2026, which analyses the within-fold estimator. The earlier statement that it permits full-sample matching under stability conditions has been removed.</li>
 <li>
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of a <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> fit now shows the contrast reference and the log-ratio reference; it previously called the contrast reference the GPS reference.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="parallel-computing-0-2-0">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing-0-2-0"></a></h3>
+<ul><li>
+<code>BC.GPSM(outcome_model = "gbm")</code> now passes <code>n.cores = 1</code> to gbm by default, as the GBM score model and <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> already did. With gbm’s own default (<code>n.cores = NULL</code>), every arm and fold started a cluster of all detected cores, which made fits much slower; on a shared node <code><a href="https://rdrr.io/r/parallel/detectCores.html" class="external-link">parallel::detectCores()</a></code> counts the whole node, not the job’s allocation. GBM-outcome estimates change slightly, because serial cross-validation uses the random-number stream differently; they remain reproducible. Like the other GBM fits, gbm now prints a <code>CV: k</code> line for each cross-validation fold. Set <code>outcome_params = list(gbm = list(n.cores = ...))</code> to run the cross-validation in parallel.</li>
+<li>
+<code><a href="../reference/BC.GPSM.html">BC.GPSM()</a></code> and <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> no longer call <code><a href="https://rdrr.io/pkg/foreach/man/registerDoSEQ.html" class="external-link">foreach::registerDoSEQ()</a></code>, which replaced any parallel backend the caller had registered and never restored it. Tuning with the package’s default <code>trainControl()</code> settings stays serial (<code>allowParallel = FALSE</code>), so estimates do not change. A <code>trainControl()</code> you supply is used as given: with caret’s default <code>allowParallel = TRUE</code>, caret runs its resampling on the backend you registered.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="binary-outcomes-and-an-xgboost-fix-0-2-0">Binary outcomes and an xgboost fix<a class="anchor" aria-label="anchor" href="#binary-outcomes-and-an-xgboost-fix-0-2-0"></a></h3>
