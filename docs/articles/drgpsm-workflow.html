@@ -220,10 +220,13 @@ relative to sampling error. With three or more treatments that bias can
 be of the same order as the standard error unless the outcome model is
 accurate, so the manuscript pairs the interval with a bias-aware
 version. <code><a href="../reference/bias-aware.html">bias_aware_interval()</a></code> widens each interval by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi><mi>/</mi><msub><mi>h</mi><mn>0</mn></msub><mo>+</mo><mn>2</mn><mi>c</mi></mrow><annotation encoding="application/x-tex">\Delta D / h_0 + 2c</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi><mi>/</mi><msubsup><mi>h</mi><mn>0</mn><mi>γ</mi></msubsup><mo>+</mo><mn>2</mn><mi>c</mi></mrow><annotation encoding="application/x-tex">\Delta D / h_0^\gamma + 2c</annotation></semantics></math>,
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
-is the observed average match distance of the two arms,
+is the observed average match distance of the two arms (each distance
+raised to the power
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>,
+1 by default),
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
 bounds how much the conditional mean residual can change over a
 log-ratio distance of

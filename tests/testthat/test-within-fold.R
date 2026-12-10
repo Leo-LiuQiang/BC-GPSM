@@ -150,14 +150,17 @@ test_that("bias-aware intervals add the stated radius to the multiplier interval
   expect_equal(zero$lower, unname(fit$ci_lower))
   expect_equal(zero$upper, unname(fit$ci_upper))
   d <- matching_design(fit)
-  arm <- vapply(levels(d$treatment), function(u) {
-    sum(vapply(unique(d$fold_id), function(b) {
-      ids <- which(d$fold_id == b)
-      recipients <- ids[d$treatment[ids] != u]
-      (length(ids) / length(d$fold_id)) *
-        sum(rowMeans(d$distances[[u]][recipients, , drop = FALSE])) / length(ids)
-    }, numeric(1)))
-  }, numeric(1))
+  hand_arm <- function(gamma) {
+    vapply(levels(d$treatment), function(u) {
+      sum(vapply(unique(d$fold_id), function(b) {
+        ids <- which(d$fold_id == b)
+        recipients <- ids[d$treatment[ids] != u]
+        (length(ids) / length(d$fold_id)) *
+          sum(rowMeans(d$distances[[u]][recipients, , drop = FALSE]^gamma)) / length(ids)
+      }, numeric(1)))
+    }, numeric(1))
+  }
+  arm <- hand_arm(1)
   distance <- bias_distance(fit)
   expect_equal(distance$arm, arm)
   expect_equal(unname(distance$contrast),
@@ -166,6 +169,21 @@ test_that("bias-aware intervals add the stated radius to the multiplier interval
   expect_equal(wide$radius, unname(0.2 * distance$contrast / 2 + 0.02))
   expect_equal(wide$lower, unname(fit$ci_lower) - wide$radius)
   expect_equal(wide$upper, unname(fit$ci_upper) + wide$radius)
+  # The smoothness bound residual_change * (distance / h0)^gamma has constant
+  # residual_change / h0^gamma, so the radius depends on residual_change and
+  # h0 only through that ratio.
+  half <- bias_distance(fit, gamma = 0.5)
+  expect_equal(half$arm, hand_arm(0.5))
+  curved <- bias_aware_interval(fit, residual_change = 0.2, approximation_error = 0.01,
+                                h0 = 2, gamma = 0.5)
+  expect_equal(curved$radius, unname(0.2 * half$contrast / sqrt(2) + 0.02))
+  expect_equal(curved$radius,
+               bias_aware_interval(fit, residual_change = 0.2 / sqrt(2),
+                                   approximation_error = 0.01, gamma = 0.5)$radius)
+  curved_grid <- bias_aware_grid(fit, h0 = 2, gamma = 0.5)
+  expect_equal(curved_grid$radius,
+               unname(curved_grid$residual_change * half$contrast[curved_grid$contrast] /
+                        sqrt(2) + 2 * curved_grid$approximation_error))
   grid <- bias_aware_grid(fit)
   expect_identical(nrow(grid), 27L)
   expect_equal(attr(grid, "outcome_scale"), stats::sd(d$outcome))

@@ -9,7 +9,7 @@ methodological manuscript bounds that bias, for treatment \\u\\ in fold
 \\b\\, by the product of a smoothness constant and the observable
 average match distance \\H\_{u,b}\\. `bias_distance()` computes the
 fold-size-weighted distances; `bias_aware_interval()` adds the radius
-\\r\_{t,s} = \Delta D\_{t,s} / h_0 + 2c\\ to both ends of each interval;
+\\r\_{t,s} = \Delta D\_{t,s} / h_0^\gamma + 2c\\ to both ends of each interval;
 and `bias_aware_grid()` evaluates a grid of \\\Delta\\ and \\c\\
 expressed as fractions of the outcome's standard deviation.
 
@@ -97,9 +97,12 @@ distances of its two arms.
 `residual_change` (\\\Delta\\) bounds how much the conditional mean of
 the outcome-model residual can change between units whose log-ratio
 coordinates are `h0` apart, and `approximation_error` (\\c\\) bounds the
-error that can remain even with exact matches. Both are on the outcome
-scale (the risk scale for binary outcomes, where the intervals concern
-the risk difference). The interval is valid when both bounds hold; they
+error that can remain even with exact matches. Between units a distance
+\\d\\ apart the change is at most \\\Delta (d / h_0)^\gamma\\, so the
+smoothness constant is \\\Delta / h_0^\gamma\\. Both bounds are on the
+outcome scale (the risk scale for binary outcomes, where the intervals
+concern the risk difference). The interval is valid when both bounds
+hold; they
 are assumptions of a sensitivity analysis, not quantities the data
 estimate. With both set to zero the multiplier interval is returned
 unchanged. The manuscript's sensitivity grid uses \\\Delta / s_Y \in
