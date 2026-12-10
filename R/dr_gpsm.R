@@ -872,12 +872,16 @@ BC.GPSM <- function(data,
 
                  } else {
 
+                   # n.cores = 1L keeps gbm's cross-validation serial; with
+                   # n.cores = NULL gbm starts a cluster of all detected cores
+                   # for every fit. Override through outcome_params$gbm.
                    gbm_def <- list(
                      n.trees = 3000L,
                      interaction.depth = 3L,
                      shrinkage = 0.01,
                      cv.folds = 5L,
                      n.minobsinnode = 10L,
+                     n.cores = 1L,
                      verbose = FALSE
                    )
                    gbm_par <- .merge_defaults(gbm_def, get_outcome_user("gbm"))

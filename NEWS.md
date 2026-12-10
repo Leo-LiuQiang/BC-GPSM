@@ -59,6 +59,19 @@
   the log-ratio reference; it previously called the contrast reference the GPS
   reference.
 
+## Parallel computing
+
+* `BC.GPSM(outcome_model = "gbm")` now passes `n.cores = 1` to gbm by default,
+  as the GBM score model and `BC.GPSM.binary()` already did. With gbm's own
+  default (`n.cores = NULL`), every arm and fold started a cluster of all
+  detected cores, which made fits much slower; on a shared node
+  `parallel::detectCores()` counts the whole node, not the job's allocation.
+  GBM-outcome estimates change slightly, because serial cross-validation uses
+  the random-number stream differently; they remain reproducible. Like the
+  other GBM fits, gbm now prints a `CV: k` line for each cross-validation
+  fold. Set `outcome_params = list(gbm = list(n.cores = ...))` to run the
+  cross-validation in parallel.
+
 ## Binary outcomes and an xgboost fix
 
 * Fix `gps_model = "xgboost"` with xgboost 3.x. Its `predict()` already
