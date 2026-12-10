@@ -154,8 +154,9 @@ be of the same order as the standard error unless the outcome model is
 accurate, so the manuscript pairs the interval with a bias-aware
 version.
 [`bias_aware_interval()`](https://leo-liuqiang.github.io/BC-GPSM/reference/bias-aware.md)
-widens each interval by $`\Delta D / h_0 + 2c`$, where $`D`$ is the
-observed average match distance of the two arms, $`\Delta`$ bounds how
+widens each interval by $`\Delta D / h_0^\gamma + 2c`$, where $`D`$ is
+the observed average match distance of the two arms (each distance
+raised to the power $`\gamma`$, 1 by default), $`\Delta`$ bounds how
 much the conditional mean residual can change over a log-ratio distance
 of $`h_0`$, and $`c`$ bounds the error that can remain with exact
 matches.

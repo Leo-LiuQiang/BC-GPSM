@@ -5,7 +5,7 @@ The methodological manuscript bounds that bias, for treatment \(u\) in
 fold \(b\), by the product of a smoothness constant and the observable
 average match distance \(H_{u,b}\). bias_distance() computes the
 fold-size-weighted distances; bias_aware_interval() adds the radius
-\(r_{t,s} = \Delta D_{t,s} / h_0 + 2c\) to both ends of each interval; and
+\(r_{t,s} = \Delta D_{t,s} / h_0^\gamma + 2c\) to both ends of each interval; and
 bias_aware_grid() evaluates a grid of \(\Delta\) and \(c\) expressed
 as fractions of the outcome's standard deviation."><meta property="og:description" content="Widen the fold-centered multiplier intervals of BC.GPSM() or
 BC.GPSM.binary() by a stated bound on the bias that matching can leave.
@@ -13,7 +13,7 @@ The methodological manuscript bounds that bias, for treatment \(u\) in
 fold \(b\), by the product of a smoothness constant and the observable
 average match distance \(H_{u,b}\). bias_distance() computes the
 fold-size-weighted distances; bias_aware_interval() adds the radius
-\(r_{t,s} = \Delta D_{t,s} / h_0 + 2c\) to both ends of each interval; and
+\(r_{t,s} = \Delta D_{t,s} / h_0^\gamma + 2c\) to both ends of each interval; and
 bias_aware_grid() evaluates a grid of \(\Delta\) and \(c\) expressed
 as fractions of the outcome's standard deviation."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -67,7 +67,7 @@ The methodological manuscript bounds that bias, for treatment \(u\) in
 fold \(b\), by the product of a smoothness constant and the observable
 average match distance \(H_{u,b}\). <code>bias_distance()</code> computes the
 fold-size-weighted distances; <code>bias_aware_interval()</code> adds the radius
-\(r_{t,s} = \Delta D_{t,s} / h_0 + 2c\) to both ends of each interval; and
+\(r_{t,s} = \Delta D_{t,s} / h_0^\gamma + 2c\) to both ends of each interval; and
 <code>bias_aware_grid()</code> evaluates a grid of \(\Delta\) and \(c\) expressed
 as fractions of the outcome's standard deviation.</p>
     </div>
@@ -154,8 +154,11 @@ the distances of its two arms.</p>
 <p><code>residual_change</code> (\(\Delta\)) bounds how much the conditional mean of the
 outcome-model residual can change between units whose log-ratio coordinates
 are <code>h0</code> apart, and <code>approximation_error</code> (\(c\)) bounds the error that
-can remain even with exact matches. Both are on the outcome scale (the risk
-scale for binary outcomes, where the intervals concern the risk difference).
+can remain even with exact matches. Between units a distance \(d\) apart
+the change is at most \(\Delta (d / h_0)^\gamma\), so the smoothness
+constant is \(\Delta / h_0^\gamma\). Both bounds are on the outcome scale
+(the risk scale for binary outcomes, where the intervals concern the risk
+difference).
 The interval is valid when both bounds hold; they are assumptions of a
 sensitivity analysis, not quantities the data estimate. With both set to
 zero the multiplier interval is returned unchanged. The manuscript's

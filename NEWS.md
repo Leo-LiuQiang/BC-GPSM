@@ -25,6 +25,10 @@
 * New `bias_aware_interval()`, `bias_aware_grid()` and `bias_distance()` widen
   the multiplier intervals for a stated bound on the matching bias, following
   the manuscript's bias-aware interval.
+* The bias-aware radius divides `residual_change` by `h0^gamma`, as the
+  manuscript's smoothness bound requires. Earlier snapshots of 0.2.0 on GitHub
+  divided by `h0`, which gives the same radius only when `gamma = 1` or
+  `h0 = 1` (the defaults).
 * Within-fold matching needs at least `match_ratio` observations of every arm
   in every fold; an informative error says so.
 

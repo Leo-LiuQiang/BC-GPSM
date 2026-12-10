@@ -63,7 +63,7 @@ The methodological manuscript bounds that bias, for treatment \eqn{u} in
 fold \eqn{b}, by the product of a smoothness constant and the observable
 average match distance \eqn{H_{u,b}}. \code{bias_distance()} computes the
 fold-size-weighted distances; \code{bias_aware_interval()} adds the radius
-\eqn{r_{t,s} = \Delta D_{t,s} / h_0 + 2c} to both ends of each interval; and
+\eqn{r_{t,s} = \Delta D_{t,s} / h_0^\gamma + 2c} to both ends of each interval; and
 \code{bias_aware_grid()} evaluates a grid of \eqn{\Delta} and \eqn{c} expressed
 as fractions of the outcome's standard deviation.
 }
@@ -79,8 +79,11 @@ the distances of its two arms.
 \code{residual_change} (\eqn{\Delta}) bounds how much the conditional mean of the
 outcome-model residual can change between units whose log-ratio coordinates
 are \code{h0} apart, and \code{approximation_error} (\eqn{c}) bounds the error that
-can remain even with exact matches. Both are on the outcome scale (the risk
-scale for binary outcomes, where the intervals concern the risk difference).
+can remain even with exact matches. Between units a distance \eqn{d} apart
+the change is at most \eqn{\Delta (d / h_0)^\gamma}, so the smoothness
+constant is \eqn{\Delta / h_0^\gamma}. Both bounds are on the outcome scale
+(the risk scale for binary outcomes, where the intervals concern the risk
+difference).
 The interval is valid when both bounds hold; they are assumptions of a
 sensitivity analysis, not quantities the data estimate. With both set to
 zero the multiplier interval is returned unchanged. The manuscript's
