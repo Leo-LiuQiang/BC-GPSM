@@ -176,3 +176,115 @@ test_that("bias-aware intervals add the stated radius to the multiplier interval
                     outcome_model = "lm", inference = "none")
   expect_error(bias_aware_interval(points, 0.1), "no multiplier intervals")
 })
+
+test_that("within-fold matching with match_ratio = 2 reproduces a hand computation", {
+  # Unequal folds, continuous coordinates (no distance ties), at least three
+  # donors of some arm in a fold so that the two nearest must be chosen.
+  set.seed(2026)
+  levels <- c("A", "B", "C")
+  fold_id <- rep(1:2, c(14L, 16L))
+  trt <- factor(levels[c(rep(1:3, length.out = 14L), rep(c(1L, 2L, 3L, 3L), length.out = 16L))],
+                levels = levels)
+  n <- length(trt)
+  score <- matrix(stats::rnorm(2L * n), n, 2L)
+  y <- stats::rnorm(n, mean = as.integer(trt))
+  x <- seq_len(n)
+  pred <- rbind(A = 0.3 * x + fold_id, B = 1 + 0.2 * x - fold_id, C = 2 + 0.1 * x + 2 * fold_id)
+  M <- 2L
+  fit <- gps_matching(data.frame(trt = trt, y = y), 1, 2, pred, build_contrast(levels, ref = "A"),
+                      match_ratio = M, return_tau = TRUE, return_design = TRUE, fold_id = fold_id,
+                      coordinates = score, scale_coordinates = FALSE, ties = "first")
+
+  imputed <- t(pred)
+  weight <- matrix(0, n, 3L, dimnames = list(NULL, levels))
+  for (a in seq_along(levels)) {
+    observed <- trt == levels[a]
+    imputed[observed, a] <- y[observed]
+    used <- integer(n)
+    for (i in which(!observed)) {
+      candidates <- which(observed & fold_id == fold_id[i])
+      distance <- sqrt(rowSums(sweep(score[candidates, , drop = FALSE], 2L, score[i, ], "-")^2))
+      nearest <- order(distance, candidates)[seq_len(M)]
+      j <- candidates[nearest]
+      used[j] <- used[j] + 1L
+      imputed[i, a] <- pred[a, i] + mean(y[j] - pred[a, j])
+      expect_identical(unname(fit$design$matches[[levels[a]]][i, ]), j)
+      expect_equal(unname(fit$design$distances[[levels[a]]][i, ]), distance[nearest], tolerance = 1e-12)
+    }
+    weight[observed, a] <- 1 + used[observed] / M
+  }
+  means <- colMeans(imputed)
+  expect_equal(unname(fit$estimate),
+               unname(c(means["B"] - means["A"], means["C"] - means["A"], means["C"] - means["B"])),
+               tolerance = 1e-12)
+  # Donor reallocation: the weighted contributions give the same arm means.
+  expect_equal(unname(rowMeans(fit$psi)), unname(means), tolerance = 1e-12)
+  expect_equal(unname(t(fit$design$weights)), unname(weight), tolerance = 1e-12)
+  for (b in 1:2) {
+    expect_equal(unname(rowSums(fit$design$weights[, fold_id == b, drop = FALSE])),
+                 rep(sum(fold_id == b), 3L), tolerance = 1e-12)
+  }
+})
+
+test_that("a fold with fewer than match_ratio donors of an arm stops with an informative error", {
+  levels <- c("A", "B", "C")
+  fold_id <- rep(1:2, each = 6L)
+  trt <- factor(c("A", "A", "A", "B", "B", "C", "A", "A", "B", "B", "C", "C"), levels = levels)
+  score <- cbind(seq(0, 1.1, by = 0.1), (seq_len(12L) %% 5) / 7)
+  pred <- matrix(0, 3L, 12L, dimnames = list(levels, NULL))
+  dat <- data.frame(trt = trt, y = seq_len(12L))
+  expect_error(
+    gps_matching(dat, 1, 2, pred, build_contrast(levels, "A"), match_ratio = 2L, fold_id = fold_id,
+                 coordinates = score, scale_coordinates = FALSE, ties = "first"),
+    "Fold 1 has 1 observation in arm 'C', fewer than match_ratio = 2", fixed = TRUE)
+  one <- gps_matching(dat, 1, 2, pred, build_contrast(levels, "A"), match_ratio = 1L, fold_id = fold_id,
+                      coordinates = score, scale_coordinates = FALSE, ties = "first")
+  expect_true(all(is.finite(one$estimate)))
+
+  # The same check through BC.GPSM() with supplied folds: arm C has one unit in fold 1.
+  three <- make_three_arm_data(n_per_arm = 10, seed = 11)
+  folds <- rep(2L, nrow(three))
+  folds[c(1:7, 11:17, 21L)] <- 1L
+  expect_error(
+    suppressWarnings(BC.GPSM(three, 1, treatment_ref = "A", covariate = 2:3, outcome = 4,
+                             outcome_model = "unadjusted", fold_id = folds, match_ratio = 2L,
+                             nboot = 19)),
+    "Fold 1 has 1 observation in arm 'C'", fixed = TRUE)
+})
+
+test_that("estimates, intervals and bias-aware radii scale with the outcome; bias distances do not", {
+  dat <- make_three_arm_data(n_per_arm = 30, seed = 905)
+  scaled <- dat
+  scaled$y <- 10 * dat$y + 3
+  fit <- BC.GPSM(dat, 1, treatment_ref = "A", covariate = 2:3, outcome = 4,
+                 outcome_model = "lm", nboot = 199)
+  fit10 <- BC.GPSM(scaled, 1, treatment_ref = "A", covariate = 2:3, outcome = 4,
+                   outcome_model = "lm", nboot = 199)
+  expect_equal(fit10$estimate, 10 * fit$estimate, tolerance = 1e-10)
+  expect_equal(fit10$ci_lower, 10 * fit$ci_lower, tolerance = 1e-10)
+  expect_equal(fit10$ci_upper, 10 * fit$ci_upper, tolerance = 1e-10)
+  expect_equal(matching_diagnostics(fit10)$multiplier$conditional_sd,
+               10 * matching_diagnostics(fit)$multiplier$conditional_sd, tolerance = 1e-10)
+  expect_equal(bias_distance(fit10), bias_distance(fit))
+  g <- bias_aware_grid(fit)
+  g10 <- bias_aware_grid(fit10)
+  expect_equal(g10$radius, 10 * g$radius, tolerance = 1e-10)
+  expect_equal(g10$lower, 10 * g$lower, tolerance = 1e-10)
+})
+
+test_that("bias-aware intervals widen monotonically in both bounds", {
+  dat <- make_three_arm_data(n_per_arm = 30, seed = 906)
+  fit <- BC.GPSM(dat, 1, treatment_ref = "A", covariate = 2:3, outcome = 4,
+                 outcome_model = "lm", nboot = 199)
+  g <- bias_aware_grid(fit, residual_change_sd = c(0, 0.05, 0.1, 0.2),
+                       approximation_error_sd = c(0, 0.01, 0.025, 0.05))
+  for (k in unique(g$contrast)) {
+    s <- g[g$contrast == k, , drop = FALSE]
+    for (i in seq_len(nrow(s))) {
+      larger <- s$residual_change_sd >= s$residual_change_sd[i] &
+        s$approximation_error_sd >= s$approximation_error_sd[i]
+      expect_true(all(s$lower[larger] <= s$lower[i] + 1e-12))
+      expect_true(all(s$upper[larger] >= s$upper[i] - 1e-12))
+    }
+  }
+})
