@@ -299,7 +299,7 @@ BC.GPSM <- function(data,
       classProbs = FALSE,
       summaryFunction = caret::defaultSummary, # RMSE/RSquared/MAE
       savePredictions = "final",
-      allowParallel   = TRUE
+      allowParallel   = FALSE
     )
   }
 
@@ -404,8 +404,9 @@ BC.GPSM <- function(data,
   }
 
   ## -- args and preprocessing --
-  if (requireNamespace("foreach", quietly = TRUE)) foreach::registerDoSEQ()
-
+  # The caller's foreach backend is left registered. The package's default
+  # caret controls set allowParallel = FALSE, so tuning stays serial unless a
+  # user-supplied control allows parallel resampling.
   if (!is.data.frame(data)) {
     stop("`data` must be a data.frame.", call. = FALSE)
   }
