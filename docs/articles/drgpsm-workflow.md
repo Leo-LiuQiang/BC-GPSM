@@ -393,9 +393,9 @@ unsupported.
 
 ## Inspect the Actual Matching Design
 
-The revised development source retains the predictions and donors from
-the fit. These accessors use those stored quantities without fitting
-models or selecting matches again:
+The fitted object retains the predictions and donors that the fit used.
+These accessors use those stored quantities without fitting models or
+selecting matches again:
 
 ``` r
 
@@ -750,7 +750,7 @@ overall mean. It is available even when no intervals are requested.
 
 With pooled matching, zero-variance GPS coordinates contribute zero
 distance after scaling, and ties follow RANN; within-fold matching uses
-unscaled coordinates and the lowest row index. Nearconstant coordinates
+unscaled coordinates and the lowest row index. Near-constant coordinates
 are flagged when their positive SD is at most
 `sqrt(.Machine$double.eps) * max(1, max(abs(x)))`. Additional
 operational flags identify duplicate donor-coordinate fractions of at

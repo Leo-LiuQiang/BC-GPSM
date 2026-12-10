@@ -161,8 +161,13 @@ print.bcgpsm_binary <- function(x, digits = max(3L, getOption("digits") - 3L), .
     cat("\n")
   }
   if (!is.null(md$treatment_levels)) {
-    cat("Treatments:   ", paste(md$treatment_levels, collapse = ", "),
-        " (GPS reference: ", md$treatment_ref, ")\n", sep = "")
+    cat("Treatments:   ", paste(md$treatment_levels, collapse = ", "), "\n", sep = "")
+  }
+  # The contrast reference and the GPS log-ratio reference are separate settings.
+  refs <- c(contrast = md$treatment_ref,
+            `log-ratio` = if (is.list(md$settings)) md$settings$alr_reference)
+  if (length(refs) > 0L) {
+    cat("References:   ", paste(names(refs), refs, collapse = ", "), "\n", sep = "")
   }
   cat("Events/arm:   ", .bcgpsm_bin_events_text(b), "\n", sep = "")
   if (is.list(md$settings)) {

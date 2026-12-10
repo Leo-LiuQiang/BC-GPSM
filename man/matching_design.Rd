@@ -13,7 +13,7 @@ matching_design(object)
 A list with retained input \code{row_index}, \code{treatment}, \code{outcome}, and
 \code{covariates}; evaluation \code{fold_id}; \code{probabilities_raw} and \code{probabilities}
 (observations by treatments); \code{loggps_raw} and \code{loggps} (observations by
-log-ratio coordinates, labelled in \code{coordinate_labels} against
+log-ratio coordinates, labeled in \code{coordinate_labels} against
 \code{coordinate_reference}; \code{loggps} is capped only for pooled matching);
 \code{outcome_predictions} (treatments by observations); \code{matching_scope}; and
 the actual matching \code{coordinates} (unscaled for within-fold matching,

@@ -18,13 +18,18 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
     name: ${{ matrix.config.os }} (R release)
+    # A normal run takes 5-10 minutes; fail a hung job instead of waiting for
+    # GitHub's six-hour limit.
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
       matrix:
         config:
           - {os: macos-latest, r: "release"}
-          - {os: windows-latest, r: "release"}
+          # The Windows TinyTeX font setup (tlmgr) hung until the six-hour
+          # limit, so Windows skips the PDF manual; macOS and Ubuntu check it.
+          - {os: windows-latest, r: "release", args: 'c("--no-manual", "--as-cran")'}
           - {os: ubuntu-latest, r: "release"}
 
     env:
@@ -42,12 +47,7 @@ jobs:
           use-public-rspm: true
 
       - uses: r-lib/actions/setup-tinytex@v2
-
-      - name: Install Windows PDF manual fonts
-        if: runner.os == 'Windows'
-        run: |
-          tlmgr update --self
-          tlmgr install courier makeindex
+        if: runner.os != 'Windows'
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -56,6 +56,6 @@ jobs:
 
       - uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--as-cran")'
+          args: ${{ matrix.config.args || 'c("--as-cran")' }}
           error-on: '"warning"'
           upload-snapshots: true

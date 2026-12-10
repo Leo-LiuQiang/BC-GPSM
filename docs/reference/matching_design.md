@@ -23,7 +23,7 @@ matching_design(object)
 A list with retained input `row_index`, `treatment`, `outcome`, and
 `covariates`; evaluation `fold_id`; `probabilities_raw` and
 `probabilities` (observations by treatments); `loggps_raw` and `loggps`
-(observations by log-ratio coordinates, labelled in `coordinate_labels`
+(observations by log-ratio coordinates, labeled in `coordinate_labels`
 against `coordinate_reference`; `loggps` is capped only for pooled
 matching); `outcome_predictions` (treatments by observations);
 `matching_scope`; and the actual matching `coordinates` (unscaled for

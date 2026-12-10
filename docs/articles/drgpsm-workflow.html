@@ -482,9 +482,9 @@ inference are unsupported.</p>
 <div class="section level2">
 <h2 id="inspect-the-actual-matching-design">Inspect the Actual Matching Design<a class="anchor" aria-label="anchor" href="#inspect-the-actual-matching-design"></a>
 </h2>
-<p>The revised development source retains the predictions and donors
-from the fit. These accessors use those stored quantities without
-fitting models or selecting matches again:</p>
+<p>The fitted object retains the predictions and donors that the fit
+used. These accessors use those stored quantities without fitting models
+or selecting matches again:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/matching_design.html">matching_design</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">design</span><span class="op">$</span><span class="va">row_index</span><span class="op">)</span></span>
@@ -858,7 +858,7 @@ error of the estimator; for pooled fits it is the overall mean. It is
 available even when no intervals are requested.</p>
 <p>With pooled matching, zero-variance GPS coordinates contribute zero
 distance after scaling, and ties follow RANN; within-fold matching uses
-unscaled coordinates and the lowest row index. Nearconstant coordinates
+unscaled coordinates and the lowest row index. Near-constant coordinates
 are flagged when their positive SD is at most
 <code>sqrt(.Machine$double.eps) * max(1, max(abs(x)))</code>. Additional
 operational flags identify duplicate donor-coordinate fractions of at
