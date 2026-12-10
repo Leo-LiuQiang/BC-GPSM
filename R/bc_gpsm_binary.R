@@ -216,7 +216,9 @@ BC.GPSM.binary <- function(data,
   if (!is.symbol(fit_call$data)) fit_call$data <- quote(data)
 
   ## -- argument checks ------------------------------------------------------
-  if (requireNamespace("foreach", quietly = TRUE)) foreach::registerDoSEQ()
+  # The caller's foreach backend is left registered; the default caret controls
+  # below set allowParallel = FALSE, so tuning stays serial unless a
+  # user-supplied control allows parallel resampling.
   if (!is.data.frame(data)) stop("`data` must be a data.frame.", call. = FALSE)
   if (nrow(data) == 0L || ncol(data) == 0L) {
     stop("`data` must contain at least one row and one column.", call. = FALSE)
