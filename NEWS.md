@@ -59,6 +59,26 @@
   the log-ratio reference; it previously called the contrast reference the GPS
   reference.
 
+## Parallel computing
+
+* `BC.GPSM(outcome_model = "gbm")` now passes `n.cores = 1` to gbm by default,
+  as the GBM score model and `BC.GPSM.binary()` already did. With gbm's own
+  default (`n.cores = NULL`), every arm and fold started a cluster of all
+  detected cores, which made fits much slower; on a shared node
+  `parallel::detectCores()` counts the whole node, not the job's allocation.
+  GBM-outcome estimates change slightly, because serial cross-validation uses
+  the random-number stream differently; they remain reproducible. Like the
+  other GBM fits, gbm now prints a `CV: k` line for each cross-validation
+  fold. Set `outcome_params = list(gbm = list(n.cores = ...))` to run the
+  cross-validation in parallel.
+* `BC.GPSM()` and `BC.GPSM.binary()` no longer call
+  `foreach::registerDoSEQ()`, which replaced any parallel backend the caller
+  had registered and never restored it. Tuning with the package's default
+  `trainControl()` settings stays serial (`allowParallel = FALSE`), so
+  estimates do not change. A `trainControl()` you supply is used as given:
+  with caret's default `allowParallel = TRUE`, caret runs its resampling on
+  the backend you registered.
+
 ## Binary outcomes and an xgboost fix
 
 * Fix `gps_model = "xgboost"` with xgboost 3.x. Its `predict()` already
