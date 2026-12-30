@@ -120,8 +120,16 @@ matching_design <- function(object) {
 matching_diagnostics <- function(object) {
   d <- matching_design(object)
   lev <- levels(d$treatment)
-  n <- length(d$treatment)
   x <- stats::model.matrix(~ . - 1, data = d$covariates)
+  # Each arm contributes the same summaries to all of its pairwise and
+  # target comparisons. Only their standardization denominators differ.
+  arms <- stats::setNames(lapply(lev, function(t) {
+    observed <- x[d$treatment == t, , drop = FALSE]
+    weights <- d$weights[t, ]
+    list(before = colMeans(observed),
+         variance = apply(observed, 2L, stats::var),
+         after = drop(crossprod(weights, x)) / sum(weights))
+  }), lev)
   pairs <- utils::combn(lev, 2L, simplify = FALSE)
   standardized <- function(delta, denominator) {
     out <- delta / denominator
@@ -129,14 +137,11 @@ matching_diagnostics <- function(object) {
     out
   }
   balance <- do.call(rbind, lapply(pairs, function(pair) {
-    a <- which(d$treatment == pair[1L]); b <- which(d$treatment == pair[2L])
-    denominator <- sqrt((apply(x[a, , drop = FALSE], 2L, stats::var) +
-                           apply(x[b, , drop = FALSE], 2L, stats::var)) / 2)
-    before <- standardized(colMeans(x[b, , drop = FALSE]) -
-                             colMeans(x[a, , drop = FALSE]), denominator)
-    weighted <- function(t) drop(x = crossprod(d$weights[t, ], x)) /
-      sum(d$weights[t, ])
-    after <- standardized(weighted(pair[2L]) - weighted(pair[1L]), denominator)
+    a <- arms[[pair[1L]]]
+    b <- arms[[pair[2L]]]
+    denominator <- sqrt((a$variance + b$variance) / 2)
+    before <- standardized(b$before - a$before, denominator)
+    after <- standardized(b$after - a$after, denominator)
     rbind(data.frame(pair = paste(pair[2L], "vs", pair[1L]),
                      covariate = colnames(x), sample = "Before",
                      smd = before, abs_smd = abs(before)),
@@ -150,10 +155,9 @@ matching_diagnostics <- function(object) {
   target_mean <- colMeans(x)
   target_sd <- apply(x, 2L, stats::sd)
   target_balance <- do.call(rbind, lapply(lev, function(t) {
-    before <- colMeans(x[d$treatment == t, , drop = FALSE])
-    after <- drop(crossprod(d$weights[t, ], x)) / sum(d$weights[t, ])
+    arm <- arms[[t]]
     do.call(rbind, lapply(c("Before", "After"), function(sample) {
-      mean <- if (sample == "Before") before else after
+      mean <- if (sample == "Before") arm$before else arm$after
       smd <- standardized(mean - target_mean, target_sd)
       data.frame(treatment = t, covariate = colnames(x), sample = sample,
                  mean = unname(mean), target_mean = unname(target_mean),
@@ -209,4 +213,32 @@ matching_diagnostics <- function(object) {
        target_balance = target_balance, multiplier = multiplier,
        coordinate_summary = if (is.null(d$coordinate_summary)) .bcgpsm_coordinate_health(d$coordinates) else d$coordinate_summary,
        geometry_summary = if (is.null(d$geometry_summary)) .bcgpsm_geometry_summary(d$coordinates, d$treatment, d$distances, d$weights) else d$geometry_summary)
+}
+
+# Build the shared version-1 design in its original field order. Binary fits
+# retain extra contributions and may select the targeted estimate as primary.
+.bcgpsm_design <- function(analysis, oof, matched, bootstrap_rng, nboot, boot_weight,
+                           bootstrap_seed, inference, confidence_level,
+                           psi = matched$psi, tau = matched$tau, extra = list(),
+                           probability_bound = NULL) {
+  clipping <- list(probability_floor = analysis$probability_floor, log_cap = analysis$log_cap,
+                   probability_floor_applied = oof$probabilities_raw < analysis$probability_floor,
+                   coordinate_cap_applied = abs(oof$loggps_raw) > analysis$log_cap)
+  if (!is.null(probability_bound)) clipping$targeting_probability_bound <- probability_bound
+  clipping$probability_input <- "pmatch_fit_ps_fold output; learner-specific clamping may already have occurred"
+  bootstrap <- list(rng_state = bootstrap_rng, rng_kind = RNGkind(), nboot = nboot,
+                    boot_weight = boot_weight, bootstrap_seed = bootstrap_seed,
+                    inference = inference,
+                    centering = if (analysis$matching_scope == "fold") "fold" else "global",
+                    confidence_level = confidence_level)
+  c(list(version = 1L, row_index = analysis$row_index, treatment = analysis$treatment,
+         outcome = analysis$outcome,
+         covariates = analysis$data[, analysis$variables$covariates, drop = FALSE],
+         fold_id = analysis$fold_id),
+    oof[c("probabilities_raw", "probabilities", "loggps_raw", "loggps", "outcome_predictions")],
+    matched$design, list(psi = psi, tau = tau), extra,
+    list(matching_scope = analysis$matching_scope,
+         coordinate_reference = analysis$coordinate_reference,
+         coordinate_labels = paste(analysis$coordinate_levels, "vs", analysis$coordinate_reference),
+         clipping = clipping, bootstrap = bootstrap))
 }

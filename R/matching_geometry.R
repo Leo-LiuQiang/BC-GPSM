@@ -54,3 +54,58 @@
   }
   x %*% transform
 }
+
+.bcgpsm_coordinate_health <- function(x) {
+  sd <- apply(x, 2L, stats::sd)
+  magnitude <- apply(abs(x), 2L, max)
+  data.frame(coordinate = colnames(x), sd = unname(sd),
+             zero_variance = unname(sd == 0),
+             near_constant = unname(sd > 0 & sd <= sqrt(.Machine$double.eps) * pmax(1, magnitude)))
+}
+
+.bcgpsm_geometry_summary <- function(coordinates, treatment, distances, weights) {
+  do.call(rbind, lapply(levels(treatment), function(t) {
+    z <- coordinates[treatment == t, , drop = FALSE]
+    repeated <- duplicated(z) | duplicated(z, fromLast = TRUE)
+    w <- weights[t, treatment == t]
+    ess <- sum(w)^2 / sum(w^2)
+    duplicate_fraction <- mean(repeated)
+    share <- max(w) / sum(w)
+    data.frame(target = t, duplicate_donor_coordinate_fraction = duplicate_fraction,
+               zero_cross_arm_distance_fraction = mean(distances[[t]][treatment != t, , drop = FALSE] == 0),
+               largest_donor_weight_share = share, effective_sample_size_fraction = ess / length(w),
+               high_duplicate_coordinates = duplicate_fraction >= 0.25,
+               high_concentration = (length(w) >= 10L && share >= 0.50) || ess / length(w) <= 0.10)
+  }))
+}
+
+# The estimator and the legacy balance plot transform the same input features
+# but can use different matching blocks and rules for ties.
+.bcgpsm_transform_coordinates <- function(x, standardize, distance = "euclidean", ridge = 1e-8) {
+  if (isTRUE(standardize)) {
+    x <- scale(x)
+    x[is.na(x)] <- 0
+  }
+  if (distance == "mahalanobis") {
+    x <- .bcgpsm_mahalanobis_coordinates(x, ridge = ridge)
+  }
+  x
+}
+
+# Return indices in the full analysis data, even when matching within a fold.
+.bcgpsm_find_donors <- function(coordinates, donors, recipients, M, ties) {
+  candidates <- coordinates[donors, , drop = FALSE]
+  queries <- coordinates[recipients, , drop = FALSE]
+  if (ties == "first") {
+    nearest <- .bcgpsm_nearest_first(candidates, queries, M)
+    index <- nearest$index
+    distance <- nearest$distance
+  } else {
+    nearest <- RANN::nn2(data = candidates, query = queries, k = M,
+                         treetype = "kd", searchtype = "priority")
+    index <- nearest$nn.idx
+    distance <- nearest$nn.dists
+  }
+  list(index = matrix(donors[as.vector(index)], nrow = length(recipients), ncol = M),
+       distance = distance)
+}

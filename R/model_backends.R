@@ -14,6 +14,65 @@
 .drgpsm_null_default <- function(a, b) if (is.null(a)) b else a
 `%||%` <- .drgpsm_null_default
 
+# The GPS and outcome models accept the same named overrides.
+.bcgpsm_model_params <- function(params, name) {
+  if (!is.list(params)) return(NULL)
+  params[[name]]
+}
+
+.bcgpsm_merge_defaults <- function(defaults, user) {
+  if (is.null(user)) return(defaults)
+  stopifnot(is.list(user))
+  for (nm in names(user)) defaults[[nm]] <- user[[nm]]
+  defaults
+}
+
+.bcgpsm_filter_to_formals <- function(fun, args) {
+  keep <- intersect(names(args), names(formals(fun)))
+  args[keep]
+}
+
+.bcgpsm_validate_tunegrid <- function(method, grid) {
+  .drgpsm_require_optional("caret", "model tuning")
+  info <- caret::getModelInfo(method, regex = FALSE)[[method]]
+  if (is.null(info)) {
+    stop(sprintf("caret method '%s' not found in getModelInfo()", method))
+  }
+  expected <- info$parameters$parameter
+  if (!is.data.frame(grid) || !setequal(colnames(grid), expected)) {
+    stop(sprintf('Invalid tuneGrid for method "%s". Expected columns: %s',
+                 method, paste(expected, collapse = ", ")), call. = FALSE)
+  }
+  invisible(grid)
+}
+
+.bcgpsm_gbm_defaults <- function() {
+  # Keep cross-validation serial unless the caller requests more cores.
+  list(n.trees = 3000L, interaction.depth = 3L, shrinkage = 0.01,
+       cv.folds = 5L, n.minobsinnode = 10L, n.cores = 1L, verbose = FALSE)
+}
+
+.bcgpsm_multinom <- function(formula, data, params = NULL) {
+  options <- .bcgpsm_merge_defaults(list(trace = FALSE), params)
+  do.call(nnet::multinom, c(list(formula = formula, data = data), options))
+}
+
+.bcgpsm_multinom_prob <- function(fit, newdata, tr_levels) {
+  prob <- stats::predict(fit, newdata = newdata, type = "probs")
+  if (is.null(dim(prob))) {
+    if (length(tr_levels) == 2L) {
+      # nnet returns the probability of the second level for two classes.
+      prob <- cbind(1 - prob, prob)
+      colnames(prob) <- tr_levels
+    } else {
+      # nnet drops the row dimension for a single multiclass prediction.
+      prob <- matrix(prob, nrow = 1L, dimnames = list(rownames(newdata), names(prob)))
+    }
+  }
+  if (is.null(colnames(prob))) colnames(prob) <- tr_levels
+  as.matrix(prob)[, tr_levels, drop = FALSE]
+}
+
 .drgpsm_model_matrix <- function(data, x_names, columns = NULL) {
   form <- stats::reformulate(x_names)
   x <- stats::model.matrix(form, data = data)
@@ -68,31 +127,31 @@
   stop("Predicted probability matrix has no column named 'one' and is not two-class.")
 }
 
+# These learners share the same prediction path for folds and diagnostics.
+.bcgpsm_flexible_gps <- function(model, train_df, eval_df, t_name, x_names, tr_levels,
+                                 params, seed, tune, argument) {
+  if (isTRUE(tune)) {
+    stop(sprintf("GPS tuning is not currently implemented for %s='%s'; pass settings through gps_params$%s instead.",
+                 argument, model, model))
+  }
+  fit <- switch(model, xgboost = .drgpsm_fit_xgboost_gps, ranger = .drgpsm_fit_ranger_gps)
+  fit(train_df, eval_df, t_name, x_names, tr_levels, params = params, seed = seed)
+}
+
 .drgpsm_xgboost_gps_defaults <- function(seed) {
-  list(
-    nrounds = 500L,
-    max_depth = 3L,
-    eta = 0.03,
-    min_child_weight = 2,
-    subsample = 0.85,
-    colsample_bytree = 0.85,
-    lambda = 1,
-    alpha = 0,
-    gamma = 0,
-    tree_method = "hist",
-    nthread = 1L,
-    seed = seed,
-    verbosity = 0,
-    verbose = 0
-  )
+  .drgpsm_xgboost_defaults(500L, 2, seed)
 }
 
 .drgpsm_xgboost_outcome_defaults <- function(is_binary, seed) {
+  .drgpsm_xgboost_defaults(if (is_binary) 450L else 550L, if (is_binary) 2 else 3, seed)
+}
+
+.drgpsm_xgboost_defaults <- function(nrounds, min_child_weight, seed) {
   list(
-    nrounds = if (is_binary) 450L else 550L,
+    nrounds = nrounds,
     max_depth = 3L,
     eta = 0.03,
-    min_child_weight = if (is_binary) 2 else 3,
+    min_child_weight = min_child_weight,
     subsample = 0.85,
     colsample_bytree = 0.85,
     lambda = 1,
@@ -175,18 +234,7 @@
 }
 
 .drgpsm_ranger_gps_defaults <- function(p, seed) {
-  list(
-    num.trees = 1000L,
-    mtry = max(1L, floor(sqrt(p))),
-    min.node.size = 10L,
-    sample.fraction = 0.85,
-    replace = FALSE,
-    respect.unordered.factors = "order",
-    oob.error = FALSE,
-    num.threads = 1L,
-    seed = seed,
-    verbose = FALSE
-  )
+  .drgpsm_ranger_defaults(p, classification = TRUE, seed = seed)
 }
 
 .drgpsm_fit_ranger_gps <- function(train_df, eval_df, t_name, x_names,
@@ -242,10 +290,14 @@
 }
 
 .drgpsm_ranger_outcome_defaults <- function(p, is_binary, seed) {
+  .drgpsm_ranger_defaults(p, classification = is_binary, seed = seed)
+}
+
+.drgpsm_ranger_defaults <- function(p, classification, seed) {
   list(
     num.trees = 1000L,
-    mtry = if (is_binary) max(1L, floor(sqrt(p))) else max(1L, floor(p / 3)),
-    min.node.size = if (is_binary) 10L else 5L,
+    mtry = if (classification) max(1L, floor(sqrt(p))) else max(1L, floor(p / 3)),
+    min.node.size = if (classification) 10L else 5L,
     sample.fraction = 0.85,
     replace = FALSE,
     respect.unordered.factors = "order",

@@ -37,7 +37,7 @@ gps_histogram <- function(data,
                           alpha   = 0.4,
                           eps     = 1e-6) {
 
-  pkgs <- c("tidyr","dplyr","tidyselect","scales","ggplot2","rlang")
+  pkgs <- c("scales", "ggplot2", "rlang", "tibble")
   miss <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
   if (length(miss)) stop("gps_histogram() requires: ", paste(miss, collapse=", "))
 
@@ -45,17 +45,13 @@ gps_histogram <- function(data,
   if (length(gps_cols) < 2)
     stop("Need two or more gps_* columns to plot.")
 
-  df_long <- tidyr::pivot_longer(
-    data[, gps_cols],
-    cols      = tidyselect::everything(),
-    names_to  = "level",
-    values_to = "prob"
-  ) |>
-    dplyr::mutate(
-      level      = sub("^gps_", "", .data$level),
-      prob_clip  = pmin(pmax(.data$prob, eps), 1 - eps),
-      logit_prob = stats::qlogis(.data$prob_clip)
-    )
+  # Keep all treatment probabilities for each row together, in input order.
+  prob <- as.vector(t(as.matrix(data[, gps_cols, drop = FALSE])))
+  prob_clip <- pmin(pmax(prob, eps), 1 - eps)
+  df_long <- tibble::tibble(
+    level = rep(sub("^gps_", "", gps_cols), times = nrow(data)),
+    prob = prob, prob_clip = prob_clip, logit_prob = stats::qlogis(prob_clip)
+  )
 
   n_levels <- length(unique(df_long$level))
   if (is.null(palette))

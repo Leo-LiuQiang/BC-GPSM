@@ -60,19 +60,34 @@
 
 ### Other changes
 
+- Both estimators now pass matching coordinates separately from the
+  input data. In pooled matching, a generated name such as `loggps_B`
+  could overwrite an outcome or covariate with that name and change the
+  estimates.
+
+- Untuned logit GPS fits now accept an explicit `trace` setting in
+  `gps_params$logit` without passing the argument twice.
+
+- The estimators share fold assignment, score transformation, matching
+  and design construction. Histogram data retain their tibble format
+  with fewer package dependencies.
+
 - [`gps_matching()`](https://leo-liuqiang.github.io/BC-GPSM/reference/gps_matching.md)
   gains `fold_id`, `coordinates`, `scale_coordinates` and `ties`; its
   defaults are unchanged.
+
 - [`confint()`](https://rdrr.io/r/stats/confint.html) returns the
   intervals at the fitted level. Print and summary methods report the
   matching scope, fold assignment and log-ratio reference.
   [`matching_diagnostics()`](https://leo-liuqiang.github.io/BC-GPSM/reference/matching_diagnostics.md)
   reports the fold-centered multiplier standard deviation for
   within-fold fits.
+
 - The documentation now describes the methodological manuscript of 26
   November 2026, which analyses the within-fold estimator. The earlier
   statement that it permits full-sample matching under stability
   conditions has been removed.
+
 - [`print()`](https://rdrr.io/r/base/print.html) of a
   [`BC.GPSM.binary()`](https://leo-liuqiang.github.io/BC-GPSM/reference/BC.GPSM.binary.md)
   fit now shows the contrast reference and the log-ratio reference; it
