@@ -46,6 +46,15 @@
 
 ## Other changes
 
+* Both estimators now pass matching coordinates separately from the input
+  data. In pooled matching, a generated name such as `loggps_B` could
+  overwrite an outcome or covariate with that name and change the estimates.
+* Untuned logit GPS fits now accept an explicit `trace` setting in
+  `gps_params$logit` without passing the argument twice.
+* The estimators share fold assignment, score transformation, matching and
+  design construction. Histogram data retain their tibble format with fewer
+  package dependencies.
+
 * `gps_matching()` gains `fold_id`, `coordinates`, `scale_coordinates` and
   `ties`; its defaults are unchanged.
 * `confint()` returns the intervals at the fitted level. Print and summary

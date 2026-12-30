@@ -14,3 +14,15 @@ test_that("gps_histogram returns a ggplot object for valid GPS columns", {
 test_that("gps_histogram requires at least two GPS columns", {
   expect_error(gps_histogram(data.frame(gps_A = c(0.2, 0.3))), "two or more")
 })
+
+test_that("gps_histogram preserves row and treatment order when clipping probabilities", {
+  dat <- data.frame(gps_C = c(0, 0.3), id = 2:1, gps_A = c(1, 0.6),
+                    gps_B = c(0, 0.1), row.names = c("second", "first"))
+  plotted <- gps_histogram(dat, eps = 0.01)$data
+  expect_s3_class(plotted, "tbl_df")
+  clipped <- c(0.01, 0.99, 0.01, 0.3, 0.6, 0.1)
+  expect_identical(plotted$level, rep(c("C", "A", "B"), 2L))
+  expect_identical(plotted$prob, c(0, 1, 0, 0.3, 0.6, 0.1))
+  expect_identical(plotted$prob_clip, clipped)
+  expect_identical(plotted$logit_prob, stats::qlogis(clipped))
+})

@@ -29,13 +29,18 @@ pmatch_compute_V <- function(e_mat, ref_col = ncol(e_mat), eps = 1e-12) {
       ref_col < 1L || ref_col > ncol(e_mat)) {
     stop("`ref_col` must be a valid single column index or column name.")
   }
-  e_mat <- pmax(e_mat, eps)
-  e_mat <- e_mat / rowSums(e_mat)
-  K <- ncol(e_mat)
-  keep <- setdiff(seq_len(K), as.integer(ref_col))
-  V <- log(e_mat[, keep, drop = FALSE] / e_mat[, ref_col])
+  keep <- setdiff(seq_len(ncol(e_mat)), as.integer(ref_col))
+  V <- .bcgpsm_log_ratios(e_mat, keep, ref_col, eps)$raw
   if (!is.null(colnames(e_mat))) {
     colnames(V) <- paste0(colnames(e_mat)[keep], "_vs_", colnames(e_mat)[ref_col])
   }
   V
+}
+
+# Normalize once. The uncapped ratios also feed the optional calibration step.
+.bcgpsm_log_ratios <- function(probabilities, keep, reference, eps) {
+  probabilities <- pmax(probabilities, eps)
+  probabilities <- probabilities / rowSums(probabilities)
+  raw <- log(probabilities[, keep, drop = FALSE] / probabilities[, reference])
+  list(probabilities = probabilities, raw = raw)
 }

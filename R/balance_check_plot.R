@@ -169,22 +169,9 @@ balance_check_plot <- function(data,
     if (anyNA(Z_all) || any(!is.finite(Z_all))) {
       stop("Found missing or non-finite loggps_* values. Set fit_gps=TRUE or check the supplied GPS columns.")
     }
-    Z_all <- scale(Z_all)
-    Z_all[is.na(Z_all)] <- 0
+    Z_all <- .bcgpsm_transform_coordinates(Z_all, standardize = TRUE)
   } else {
-    Z_all <- stats::model.matrix(~ . - 1, data = data[, cov_vars, drop = FALSE])
-    keep <- which(apply(Z_all, 2, function(v) stats::var(v) > 0))
-    if (length(keep) == 0L) stop("All covariate matching columns have zero variance.")
-    Z_all <- Z_all[, keep, drop = FALSE]
-
-    if (isTRUE(standardize)) {
-      Z_all <- scale(Z_all)
-      Z_all[is.na(Z_all)] <- 0
-    }
-
-    if (cov_distance == "mahalanobis") {
-      Z_all <- .bcgpsm_mahalanobis_coordinates(Z_all, ridge = ridge)
-    }
+    Z_all <- .bcgpsm_transform_coordinates(cov_x, standardize, cov_distance, ridge)
   }
 
   idx_by_t <- lapply(trt_lev, function(tt) which(trt_fac == tt))
@@ -203,15 +190,7 @@ balance_check_plot <- function(data,
     mat <- matrix(NA_integer_, nrow = n, ncol = match_ratio)
 
     if (length(not_t) > 0L) {
-      nn <- RANN::nn2(
-        data = Z_all[donors, , drop = FALSE],
-        query = Z_all[not_t, , drop = FALSE],
-        k = match_ratio,
-        treetype = "kd",
-        searchtype = "priority"
-      )$nn.idx
-      if (match_ratio == 1L) nn <- matrix(nn, nrow = length(not_t), ncol = 1L)
-      mat[not_t, ] <- matrix(donors[as.vector(nn)], nrow = length(not_t), ncol = match_ratio)
+      mat[not_t, ] <- .bcgpsm_find_donors(Z_all, donors, not_t, match_ratio, ties = "rann")$index
     }
     mat[donors, 1L] <- donors
     matches[[k]] <- mat

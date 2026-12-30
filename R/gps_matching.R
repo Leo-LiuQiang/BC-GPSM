@@ -183,10 +183,7 @@ gps_matching <- function(data,
     }
     if (any(!is.finite(Z_all))) stop("Found non-finite loggps_* matching coordinates.", call. = FALSE)
     coordinate_health <- .bcgpsm_coordinate_health(Z_all)
-    if (isTRUE(scale_coordinates)) {
-      Z_all <- scale(Z_all)
-      Z_all[is.na(Z_all)] <- 0
-    }
+    Z_all <- .bcgpsm_transform_coordinates(Z_all, scale_coordinates)
     if (any(!is.finite(Z_all))) {
       stop("Found non-finite loggps_* in this fold. Did you overwrite fold-specific loggps_*?")
     }
@@ -201,18 +198,8 @@ gps_matching <- function(data,
 
     keep <- which(apply(X, 2, function(v) stats::var(v) > 0))
     if (length(keep) == 0L) stop("All covariate columns have zero variance in this fold.")
-    X <- X[, keep, drop = FALSE]
-
-    if (isTRUE(standardize)) {
-      X <- scale(X)
-      X[is.na(X)] <- 0
-    }
-
-    if (cov_distance == "mahalanobis") {
-      X <- .bcgpsm_mahalanobis_coordinates(X, ridge = ridge)
-    }
-
-    Z_all <- as.matrix(X)
+    Z_all <- .bcgpsm_transform_coordinates(X[, keep, drop = FALSE], standardize,
+                                           cov_distance, ridge)
   }
 
   if (any(coordinate_health$zero_variance | coordinate_health$near_constant)) {
@@ -259,24 +246,9 @@ gps_matching <- function(data,
           names(blocks)[b], length(donors), if (length(donors) == 1L) "" else "s", tlev[k], M
         ), call. = FALSE)
       }
-      Z_don <- Z_all[donors, , drop = FALSE]
-      Z_q   <- Z_all[not_t, , drop = FALSE]
-
-      if (ties == "first") {
-        nearest <- .bcgpsm_nearest_first(Z_don, Z_q, M)
-        nn <- nearest$index
-        dd <- nearest$distance
-      } else {
-        nearest <- RANN::nn2(data = Z_don, query = Z_q, k = M,
-                             treetype = "kd", searchtype = "priority")
-        nn <- nearest$nn.idx
-        dd <- nearest$nn.dists
-        if (M == 1L) nn <- matrix(nn, nrow = length(not_t), ncol = 1L)
-      }
-
-      # Map donor-row indices back to global indices
-      mat[not_t, ] <- matrix(donors[as.vector(nn)], nrow = length(not_t), ncol = M)
-      distance_mat[not_t, ] <- matrix(dd, nrow = length(not_t), ncol = M)
+      nearest <- .bcgpsm_find_donors(Z_all, donors, not_t, M, ties)
+      mat[not_t, ] <- nearest$index
+      distance_mat[not_t, ] <- nearest$distance
     }
 
     # Enforce algorithmic convention J_t(i) = {i} for treated i

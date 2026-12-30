@@ -69,13 +69,13 @@
 </ul></div>
 <div class="section level3">
 <h3 id="other-changes-0-2-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-2-0"></a></h3>
-<ul><li>
-<code><a href="../reference/gps_matching.html">gps_matching()</a></code> gains <code>fold_id</code>, <code>coordinates</code>, <code>scale_coordinates</code> and <code>ties</code>; its defaults are unchanged.</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns the intervals at the fitted level. Print and summary methods report the matching scope, fold assignment and log-ratio reference. <code><a href="../reference/matching_diagnostics.html">matching_diagnostics()</a></code> reports the fold-centered multiplier standard deviation for within-fold fits.</li>
-<li>The documentation now describes the methodological manuscript of 26 November 2026, which analyses the within-fold estimator. The earlier statement that it permits full-sample matching under stability conditions has been removed.</li>
-<li>
-<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of a <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> fit now shows the contrast reference and the log-ratio reference; it previously called the contrast reference the GPS reference.</li>
+<ul><li><p>Both estimators now pass matching coordinates separately from the input data. In pooled matching, a generated name such as <code>loggps_B</code> could overwrite an outcome or covariate with that name and change the estimates.</p></li>
+<li><p>Untuned logit GPS fits now accept an explicit <code>trace</code> setting in <code>gps_params$logit</code> without passing the argument twice.</p></li>
+<li><p>The estimators share fold assignment, score transformation, matching and design construction. Histogram data retain their tibble format with fewer package dependencies.</p></li>
+<li><p><code><a href="../reference/gps_matching.html">gps_matching()</a></code> gains <code>fold_id</code>, <code>coordinates</code>, <code>scale_coordinates</code> and <code>ties</code>; its defaults are unchanged.</p></li>
+<li><p><code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns the intervals at the fitted level. Print and summary methods report the matching scope, fold assignment and log-ratio reference. <code><a href="../reference/matching_diagnostics.html">matching_diagnostics()</a></code> reports the fold-centered multiplier standard deviation for within-fold fits.</p></li>
+<li><p>The documentation now describes the methodological manuscript of 26 November 2026, which analyses the within-fold estimator. The earlier statement that it permits full-sample matching under stability conditions has been removed.</p></li>
+<li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of a <code><a href="../reference/BC.GPSM.binary.html">BC.GPSM.binary()</a></code> fit now shows the contrast reference and the log-ratio reference; it previously called the contrast reference the GPS reference.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="parallel-computing-0-2-0">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing-0-2-0"></a></h3>
